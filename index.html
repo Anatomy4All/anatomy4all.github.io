@@ -32,7 +32,7 @@
         <div class="viewport" id="viewport" aria-label="Otočný 3D model koně. Tažením myší model otáčejte, kolečkem přibližujte.">
           <div id="canvasRoot" class="canvas-root"></div>
           <div class="viewport-overlay" aria-hidden="true"></div>
-          <div id="loading" class="loading-panel" role="status"><span class="spinner"></span><strong>Načítám realistický 3D model koně…</strong><small>Inicializuji interaktivní scénu</small></div>
+          <div id="loading" class="loading-panel" role="status"><span class="spinner"></span><strong>Načítám 3D model koně…</strong><small>Inicializuji interaktivní scénu</small></div>
           <div id="errorPanel" class="error-panel" role="alert" hidden><strong>3D model se nepodařilo načíst.</strong><p>Zkontrolujte připojení k internetu nebo v pokročilém nastavení nahrajte soubor GLB.</p></div>
           <div class="viewer-caption">VÝUKOVÝ ATLAS <span>·</span> 3D MODEL KONĚ <small>v4.0</small></div>
           <div class="focus-badge" id="focusBadge" hidden>◎ Celý kůň</div>
@@ -48,7 +48,7 @@
           </div>
           <div class="viewport-tip">Tažením otáčej · Kolečkem přibližuj</div>
         </div>
-        <div class="model-footer"><span class="model-footer-mark" aria-hidden="true">↻</span><p id="focusNote" aria-live="polite">Celý kůň – anatomické roviny a směry na trupu.</p><span class="model-version">REALISTICKÝ 3D MODEL</span></div>
+        <div class="model-footer"><span class="model-footer-mark" aria-hidden="true">↻</span><p id="focusNote" aria-live="polite">Celý kůň – anatomické roviny a směry na trupu.</p><span class="model-version">3D MODEL KONĚ</span></div>
       </main>
 
       <aside class="controls-panel" aria-label="Anatomické roviny a směry">
@@ -102,7 +102,7 @@
               <label class="quiet-button" for="customModelInput">↑ Nahrát vlastní GLB</label>
               <input id="customModelInput" type="file" accept=".glb,model/gltf-binary" hidden />
             </div>
-            <div class="model-status" id="modelStatus" role="status">Načítám realistického koně…</div>
+            <div class="model-status" id="modelStatus" role="status">Načítám model koně…</div>
           </div>
         </details>
 
@@ -114,6 +114,6 @@
       </aside>
     </div>
   </div>
-  <script type="module" src="./app.js?v=4.0.0"></script>
+  <script type="module" src="./app.js?v=4.0.1"></script>
 </body>
 </html>
