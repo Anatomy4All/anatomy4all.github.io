@@ -581,6 +581,8 @@ function finishHorse(gltf,label){
   placePlanesAroundModel();setDynamicFocus();createDirections();
   isReady=true;loading.hidden=true;errorPanel.hidden=true;
   modelStatus.textContent=label;
+  const versionLabel=document.querySelector('.model-version');
+  if(versionLabel)versionLabel.textContent=label.includes('Origami')||label.includes('origami')?'ORIGAMI 3D MODEL':'3D MODEL KONĚ';
   moveCamera('all','iso',false);
   handleResize();
   fitHorseDeterministically(true);
@@ -590,7 +592,7 @@ function loadRemoteModel(index=0){
   if(index>=MODEL_SOURCES.length){
     loading.hidden=true;errorPanel.hidden=false;
     const p=errorPanel.querySelector('p');
-    p.textContent='Model se nepodařilo načíst ani ze vzdáleného zdroje. Stáhni GLB model podle README a nahraj jej na GitHub do models/realisticky-kun.glb, nebo níže vyber soubor GLB z počítače.';
+    p.textContent='Model se nepodařilo načíst ani ze vzdáleného zdroje. Stáhni GLB model podle README a nahraj jej na GitHub do models/anatomy4all_origami_kun_final.glb, nebo níže vyber soubor GLB z počítače.';
     modelStatus.textContent='Model se nepodařilo načíst';
     return;
   }
@@ -662,9 +664,11 @@ function init(){
   window.addEventListener('resize',handleResize);
 
   // Model umístěný v repozitáři má přednost a není závislý na externím serveru.
-  new GLTFLoader().load('./models/realisticky-kun.glb',
-    gltf=>finishHorse(gltf,'Lokální realistický model'),undefined,
-    ()=>loadRemoteModel(0));
+  new GLTFLoader().load('./models/anatomy4all_origami_kun_final.glb',
+    gltf=>finishHorse(gltf,'Origami kůň · Anatomy4All'),undefined,
+    ()=>new GLTFLoader().load('./models/realisticky-kun.glb',
+      gltf=>finishHorse(gltf,'Lokální realistický model'),undefined,
+      ()=>loadRemoteModel(0)));
   customModelInput.addEventListener('change',()=>loadCustomFile(customModelInput.files?.[0]));
   document.getElementById('flipHorse').addEventListener('click',()=>{
     if(!horse || !isReady)return;
