@@ -530,7 +530,9 @@ function setupUI(){
   });
   showInfo('median');updateOpacity();
 }
-function finishHorse(gltf,label){
+let currentModelUrl = null;
+function finishHorse(gltf,label,sourceUrl=null){
+  currentModelUrl=sourceUrl;
   if(horse){scene.remove(horse);}
   horse=new THREE.Group();
   const body=gltf.scene;
@@ -599,7 +601,7 @@ function loadRemoteModel(index=0){
   const source=MODEL_SOURCES[index];
   modelStatus.textContent='Načítám: '+source.label;
   const loader=new GLTFLoader();
-  loader.load(source.url, gltf=>finishHorse(gltf,source.label), undefined, error=>{
+  loader.load(source.url, gltf=>finishHorse(gltf,source.label,source.url), undefined, error=>{
     console.warn('Zdroj modelu '+source.url+' není dostupný:',error);
     loadRemoteModel(index+1);
   });
@@ -665,9 +667,9 @@ function init(){
 
   // Model umístěný v repozitáři má přednost a není závislý na externím serveru.
   new GLTFLoader().load('./models/anatomy4all_origami_kun_final.glb',
-    gltf=>finishHorse(gltf,'Origami kůň · Anatomy4All'),undefined,
+    gltf=>finishHorse(gltf,'Origami kůň · Anatomy4All',new URL('./models/anatomy4all_origami_kun_final.glb',location.href).href),undefined,
     ()=>new GLTFLoader().load('./models/realisticky-kun.glb',
-      gltf=>finishHorse(gltf,'Lokální realistický model'),undefined,
+      gltf=>finishHorse(gltf,'Lokální realistický model',new URL('./models/realisticky-kun.glb',location.href).href),undefined,
       ()=>loadRemoteModel(0)));
   customModelInput.addEventListener('change',()=>loadCustomFile(customModelInput.files?.[0]));
   document.getElementById('flipHorse').addEventListener('click',()=>{
@@ -698,3 +700,16 @@ function init(){
   requestAnimationFrame(animate);
 }
 try{init();}catch(error){showError(error);}
+
+// Shared model controls for Atlas v5. Existing scene and model loading stay intact.
+const materialDefaults=new WeakMap();
+window.atlas3d={
+  ready:()=>isReady,
+  source:()=>currentModelUrl,
+  zoom(factor){if(!isReady)return;cameraTween=null;manuallyZoomed=true;camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,.25,8);camera.updateProjectionMatrix();},
+  rotate(degrees){if(!isReady)return;cameraTween=null;const offset=camera.position.clone().sub(controls.target);offset.applyAxisAngle(new THREE.Vector3(0,1,0),THREE.MathUtils.degToRad(degrees));camera.position.copy(controls.target).add(offset);controls.update();},
+  center(){if(isReady)moveCamera('all','iso',false);},
+  opacity(value){if(!horse)return;horse.traverse(n=>{if(!n.isMesh||!n.material)return;for(const m of (Array.isArray(n.material)?n.material:[n.material])){if(!materialDefaults.has(m))materialDefaults.set(m,{opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite});const d=materialDefaults.get(m);m.opacity=d.opacity*value;m.transparent=value<1||d.transparent;m.depthWrite=value<1?false:d.depthWrite;m.needsUpdate=true;}});},
+  snapshot(){if(!isReady)return;renderer.render(scene,camera);const a=document.createElement('a');a.download='anatomy4all.png';a.href=renderer.domElement.toDataURL('image/png');a.click();},
+  resize(){if(root.clientWidth>1&&root.clientHeight>1)handleResize();}
+};
