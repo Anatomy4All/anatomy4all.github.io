@@ -1,5 +1,5 @@
 # Anatomy4All – společný základ projektu
-Verze 5.0 · 2. 12. 2026
+Verze 5.1 · 2. 12. 2026
 
 ## Pravidla dalšího rozvoje
 - Jeden repozitář: Anatomy4All/anatomy4all.github.io, hlavní větev main.
@@ -33,3 +33,6 @@ Verze 5.0 · 2. 12. 2026
 AR beta používá model-viewer, webový zdroj právě načteného GLB a režimy WebXR / Scene Viewer / Quick Look. Na kompatibilním telefonu přenáší samotný model; roviny, popisky, výukové interakce a vlastní lokálně nahrané soubory zatím nejsou přenášeny. Ověřit na Androidu a iOS.
 Anatomické řezy, výběr a izolace orgánů, skutečné vrstvy, měření, historie a testy doplnit podle konkrétních modelů a výukových podkladů.
 Po každé změně zkontrolovat GitHub Pages, otevření kapitol, mobilní rozhraní, model, kameru a ovládání.
+
+## Navigace v5.1
+Na desktopu je trvale úzký panel s ikonami; při najetí nebo klávesovém fokusu se animovaně zobrazí jen název konkrétní kapitoly. Podkapitoly se vybírají v hlavním obsahu. Mobil má spodní navigaci Přehled / Kapitoly / Nástroje / AR, kapitoly v animovaném spodním panelu a vodorovně posuvné nástroje ve spodní části modelu. Režim soustředění dočasně skryje mobilní lištu.
