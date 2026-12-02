@@ -1,5 +1,5 @@
 # Anatomy4All – společný základ projektu
-Verze 5.1 · 2. 12. 2026
+Verze 6.0 · 2. 12. 2026
 
 ## Pravidla dalšího rozvoje
 - Jeden repozitář: Anatomy4All/anatomy4all.github.io, hlavní větev main.
@@ -36,3 +36,6 @@ Po každé změně zkontrolovat GitHub Pages, otevření kapitol, mobilní rozhr
 
 ## Navigace v5.1
 Na desktopu je trvale úzký panel s ikonami; při najetí nebo klávesovém fokusu se animovaně zobrazí jen název konkrétní kapitoly. Podkapitoly se vybírají v hlavním obsahu. Mobil má spodní navigaci Přehled / Kapitoly / Nástroje / AR, kapitoly v animovaném spodním panelu a vodorovně posuvné nástroje ve spodní části modelu. Režim soustředění dočasně skryje mobilní lištu.
+
+## Verze 6.0
+Pět hlavních položek Domů / Teorie / 3D modely / Kvízy / Annie. Profil v hlavičce. Úzká desktopová lišta zůstává. `atlas-content.js` je registr teorie, modelů a ročníků po tématech; nepřiřazené jsou dostupné všem. Teorie a model jsou provázány oběma směry pomocí stejného ID kapitoly a tématu. Annie pouze prohledává existující texty a názvy témat (bez generování, personalizace a AI API); ikona assets/annie.svg. Kvízy a účet jsou zatím návrhové obrazovky, autentizace/databáze ještě nejsou připojeny. Dočasný filtr ročníku není osobní nastavení. Při dalším plnění doplňovat registr podle prezentací. Záloha 5.1: backup/v5.1-before-v6.
