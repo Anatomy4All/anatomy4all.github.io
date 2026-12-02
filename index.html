@@ -4,10 +4,11 @@
   <meta charset="utf-8" />
   <meta http-equiv="Cache-Control" content="no-store" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f2eedf" />
+  <meta name="theme-color" content="#19333c" />
   <meta name="description" content="Interaktivní veterinární anatomie koně – otočný 3D model, roviny a anatomické směry." />
-  <title>Anatomické roviny koně | 3D výukový atlas</title>
+  <title>Anatomy4All | Interaktivní výukový atlas</title>
   <link rel="stylesheet" href="./styles.css?v=4.0.0" />
+  <link rel="stylesheet" href="./atlas.css?v=5.0.0" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script type="importmap">
   {
@@ -19,6 +20,19 @@
   </script>
 </head>
 <body>
+  <header class="atlas-header">
+    <button id="navToggle" aria-label="Navigace" aria-expanded="true"></button>
+    <button id="atlasBrand" class="atlas-logo" aria-label="Anatomy4All – rozcestník">anatomy<span>4all</span></button>
+    <span class="atlas-version">VÝUKOVÝ ATLAS · v5.0</span><button id="atlasHomeLink" aria-label="Rozcestník"></button>
+  </header>
+  <div class="atlas-layout">
+    <button id="atlasVeil" class="atlas-veil" aria-label="Zavřít navigaci" hidden></button>
+    <nav id="atlasNav" class="atlas-nav" aria-label="Výukové kapitoly"><button id="navMode"></button><div id="navList"></div></nav>
+    <main class="atlas-main">
+      <section id="atlasHome"><div class="atlas-kicker">Interaktivní veterinární anatomie</div><h1>Objevuj anatomii zvířat</h1><p class="atlas-intro">Vyber si výukovou kapitolu a prozkoumej stavbu a fungování těla hospodářských zvířat.</p><div id="atlasCards" class="atlas-grid"></div></section>
+      <section id="atlasLesson" hidden><div class="atlas-crumb"><button id="crumbHome">Rozcestník</button><span>›</span><span id="chapterCrumb"></span></div><div class="atlas-heading"><h1 id="topicTitle"></h1><select class="atlas-topic-select" id="topicSelect" aria-label="Podkapitola"></select></div>
+      <section id="atlasEmpty" class="atlas-empty" hidden><div id="emptyIcon"></div><h2 id="emptyTitle"></h2><p>Tuto výukovou část připravujeme. Obsah a interaktivní modely budou postupně doplněny.</p></section>
+      <div id="atlasViewer">
   <div class="app-shell">
     <nav class="focus-list top-tabs" role="group" aria-label="Vybrat část koně">
       <button class="focus-btn selected" type="button" data-focus="all" aria-pressed="true">Celý kůň</button>
@@ -28,13 +42,13 @@
     </nav>
 
     <div class="workspace">
-      <main class="model-panel" aria-label="Interaktivní 3D model koně">
+      <div class="model-panel" aria-label="Interaktivní 3D model koně">
         <div class="viewport" id="viewport" aria-label="Otočný 3D model koně. Tažením myší model otáčejte, kolečkem přibližujte.">
           <div id="canvasRoot" class="canvas-root"></div>
           <div class="viewport-overlay" aria-hidden="true"></div>
           <div id="loading" class="loading-panel" role="status"><span class="spinner"></span><strong>Načítám 3D model koně…</strong><small>Inicializuji interaktivní scénu</small></div>
           <div id="errorPanel" class="error-panel" role="alert" hidden><strong>3D model se nepodařilo načíst.</strong><p>Zkontrolujte připojení k internetu nebo v pokročilém nastavení nahrajte soubor GLB.</p></div>
-          <div class="viewer-caption">VÝUKOVÝ ATLAS <span>·</span> 3D MODEL KONĚ <small>v4.0</small></div>
+          <div class="viewer-caption">VÝUKOVÝ ATLAS <span>·</span> 3D MODEL KONĚ <small>v5.0</small></div>
           <div class="focus-badge" id="focusBadge" hidden>◎ Celý kůň</div>
           <div class="viewer-controls">
             <div class="view-nav" role="group" aria-label="Přednastavené pohledy">
@@ -47,9 +61,15 @@
             <button class="reset-btn" type="button" id="resetCamera" title="Zobrazit celého koně" aria-label="Obnovit pohled na celého koně">↺</button>
           </div>
           <div class="viewport-tip">Tažením otáčej · Kolečkem přibližuj</div>
+          <div id="atlasLeft" class="atlas-float left" aria-label="Anatomické nástroje"></div>
+          <div id="atlasRight" class="atlas-float right" aria-label="Pohyb modelu"></div>
+          <div id="atlasTop" class="atlas-float top" aria-label="Další nástroje"></div>
+          <div id="atlasDock" class="atlas-dock" aria-label="Ovládání modelu"></div>
+          <button id="atlasReturn" class="atlas-return" data-action="focus"></button>
+          <div id="atlasDrawer" class="atlas-drawer" hidden><div class="drawer-head"><span id="drawerTitle"></span><button id="closeDrawer" aria-label="Zavřít nástroje">✕</button></div><div id="drawerViews" hidden></div><div id="drawerOpacity" hidden><label class="atlas-range">Model <output id="modelOpacityValue">100 %</output><input id="modelOpacity" type="range" min="0" max="100" value="100" step="5"></label><label class="atlas-range">Roviny <output id="planeOpacityValue">70 %</output><input id="planeOpacityProxy" type="range" min="15" max="90" value="70" step="5"></label></div></div>
         </div>
         <div class="model-footer"><span class="model-footer-mark" aria-hidden="true">↻</span><p id="focusNote" aria-live="polite">Celý kůň – anatomické roviny a směry na trupu.</p><span class="model-version">3D MODEL KONĚ</span></div>
-      </main>
+      </div>
 
       <aside class="controls-panel" aria-label="Anatomické roviny a směry">
         <section class="panel-section planes-section" aria-labelledby="planes-heading">
@@ -114,6 +134,11 @@
       </aside>
     </div>
   </div>
-  <script type="module" src="./app.js?v=4.0.1"></script>
+      </div></section>
+    </main>
+  </div>
+  <dialog id="atlasAr" class="atlas-ar-dialog"><button id="arClose" class="ar-close">Zavřít</button><h2>Rozšířená realita · beta</h2><p>Prohlédni si model koně pomocí kamery kompatibilního mobilu. Zatím se přenáší samotný kůň, nikoli výukové roviny a popisky.</p><div id="arModel"></div><p id="arStatus" role="status"></p></dialog>
+  <script type="module" src="./atlas-shell.js?v=5.0.0"></script>
+  <script type="module" src="./app.js?v=5.0.0"></script>
 </body>
 </html>
