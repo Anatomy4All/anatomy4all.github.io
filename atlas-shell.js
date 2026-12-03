@@ -116,8 +116,12 @@ function studyMap(i,k){
  const active=k===0?4:k===1?0:k===2?1:-1;
  return '<section class="study-map"><small class="study-eyebrow">JAK TO SPOLU SOUVISÍ</small><h2>Od buňky k celému zvířeti</h2><p>Každá úroveň vzniká spoluprací částí předchozí úrovně. Krajiny těla pak popisují povrch celého organismu.</p><div class="study-flow">'+levels.map(([label,type,route],n)=>{const inner=diagram(type)+'<strong>'+label+'</strong>';return (n?'<span class="study-flow-arrow" aria-hidden="true">→</span>':'')+(route!==null?'<button type="button" class="study-flow-node '+(active===n?'current':'')+'" data-theory="'+i+'/'+route+'">'+inner+'</button>':'<div class="study-flow-node">'+inner+'</div>');}).join('')+'</div><div class="study-map-note"><strong>Příklad: srdce a krevní oběh</strong><p>Svalové buňky tvoří srdeční svalovinu. Ta spolu s dalšími tkáněmi vytváří srdce. Srdce a cévy společně zajišťují krevní oběh v těle zvířete.</p></div></section>';
 }
+function studyInfographic(k){
+ const file=k===1?'cell':k===2?'tissues':k===0?'regions':'overview';
+ return '<details class="study-infographic" hidden><summary>Doplňková ilustrační infografika</summary><p>Generované orientační schéma; není ověřenou anatomickou mapou. Pro přesné názvosloví a lokalizaci používej výukový text.</p><img src="./assets/stavba/'+file+'.png" alt="Doplňková infografika – '+file+'" onload="this.closest(\'details\').hidden=false" loading="eager"></details>';
+}
 function studyOverview(i,k){
- return studyMap(i,k)+'<div class="study-route"><small class="study-eyebrow">DOPORUČENÝ POSTUP STUDIA</small><div class="study-route-grid">'+studySteps.map((step,n)=>'<button type="button" class="study-route-card '+(k===step.k?'current':'')+'" data-theory="'+i+'/'+step.k+'"><span class="study-step">Krok '+(n+1)+' / 3</span>'+diagram(step.type)+'<strong>'+step.title+'</strong><span>'+step.why+'</span><b>'+(k===step.k?'Právě studuješ':'Otevřít lekci →')+'</b></button>').join('')+'</div></div>';
+ return studyMap(i,k)+'<div class="study-route"><small class="study-eyebrow">DOPORUČENÝ POSTUP STUDIA</small><div class="study-route-grid">'+studySteps.map((step,n)=>'<button type="button" class="study-route-card '+(k===step.k?'current':'')+'" data-theory="'+i+'/'+step.k+'"><span class="study-step">Krok '+(n+1)+' / 3</span>'+diagram(step.type)+'<strong>'+step.title+'</strong><span>'+step.why+'</span><b>'+(k===step.k?'Právě studuješ':'Otevřít lekci →')+'</b></button>').join('')+'</div></div>'+studyInfographic(k);
 }
 function studyBridge(i,k){
  const n=studyOrder.indexOf(k),step=studySteps[n],next=studySteps[n+1],prev=studySteps[n-1];
