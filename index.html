@@ -19,11 +19,19 @@
   }
   </script>
   <style>[data-study-model="1"] > .study3d-note { display: none !important; }</style>
+  <style>
+.study-visual{position:relative;background:#fff!important;height:auto!important;min-height:180px}
+.study-visual .study-photo{display:block;width:100%;height:220px;object-fit:contain!important;background:#fff;padding:10px;box-sizing:border-box}
+.study-image-source{display:block;text-align:right;font-size:10px;color:#637e82;padding:0 10px 7px;text-decoration:underline}
+.study-flow-node .study-photo,.study-route-card .study-photo,.atlas-art .study-photo{object-fit:contain!important;background:#fff}
+.study-image-unavailable{display:block;padding:18px;color:#657b82;font-size:13px}
+@media(max-width:600px){.study-visual .study-photo{height:200px}}
+</style>
 </head>
 <body>
   <header class="atlas-header">
     <button id="atlasBrand" class="atlas-logo" aria-label="Anatomy4All – rozcestník">anatomy<span>4all</span></button>
-    <nav id="desktopNav" class="desktop-nav" aria-label="Hlavní navigace"></nav><span class="atlas-version">v7.5.2</span><button id="atlasHomeLink" aria-label="Můj profil"></button>
+    <nav id="desktopNav" class="desktop-nav" aria-label="Hlavní navigace"></nav><span class="atlas-version">v7.6.0</span><button id="atlasHomeLink" aria-label="Můj profil"></button>
   </header>
   <div class="atlas-layout">
     <main class="atlas-main">
@@ -143,7 +151,7 @@
   <button id="annieBubble" class="annie-bubble" type="button" aria-label="Otevřít Annie" aria-expanded="false" aria-controls="atlasAnnie"><img src="./assets/annie.svg" alt="" width="50" height="50"><span class="annie-chat-dot" aria-hidden="true">···</span></button>
   <aside id="atlasAnnie" class="annie-popup" aria-label="Annie – vyhledávání v aplikaci" hidden></aside>
   <dialog id="atlasAr" class="atlas-ar-dialog"><button id="arClose" class="ar-close">Zavřít</button><h2>Rozšířená realita · beta</h2><p>Prohlédni si model koně pomocí kamery kompatibilního mobilu. Zatím se přenáší samotný kůň, nikoli výukové roviny a popisky.</p><div id="arModel"></div><p id="arStatus" role="status"></p></dialog>
-  <script type="module" src="./atlas-shell-v7.5.2.js"></script>
+  <script type="module" src="./atlas-shell-v7.6.0.js"></script>
   <script type="module" src="./app.js?v=7.1.0"></script>
 </body>
 </html>
