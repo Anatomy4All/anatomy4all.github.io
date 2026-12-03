@@ -1,4 +1,4 @@
-import {lessons,topicYears,modelCatalog} from "./atlas-content.js?v=6.0.0";
+import {lessons,topicYears,modelCatalog} from "./atlas-content.js?v=7.0.0";
 
 const chapters=[
  {id:'roviny',title:'Anatomické roviny a směry',topics:['Anatomické roviny','Anatomické směry'],color:'#328c81',bg:'#dceee9',icon:'axis',live:true},
@@ -19,16 +19,11 @@ function art(ch){
  return '<svg viewBox="0 0 210 145" aria-hidden="true"><circle cx="105" cy="72" r="58" fill="#fff" opacity=".36"/><circle cx="105" cy="72" r="43" fill="#fff" opacity=".37"/><g transform="translate(57 24) scale(4)" stroke="'+ch.color+'" stroke-width="1.25" fill="none" stroke-linecap="round" stroke-linejoin="round">'+shapes[ch.icon]+'</g><circle cx="166" cy="32" r="5" fill="'+ch.color+'" opacity=".22"/><circle cx="43" cy="108" r="8" fill="'+ch.color+'" opacity=".13"/></svg>';
 }
 const $=id=>document.getElementById(id);
-let chapter=-1,topic=0,mode='',focus=false,sheetOpen=false;
+let chapter=-1,topic=0,mode='',focus=false,annieOpen=false;
 const mobile=()=>matchMedia('(max-width:760px)').matches;
-const navEl=$('atlasNav'),veil=$('atlasVeil'),home=$('atlasHome'),lesson=$('atlasLesson'),viewer=$('atlasViewer'),empty=$('atlasEmpty'),viewport=$('viewport'),drawer=$('atlasDrawer');
-function setSheet(open){
- sheetOpen=!!open&&mobile();
- $('mobileChapterSheet').hidden=!sheetOpen;veil.hidden=!sheetOpen;
- const b=document.querySelector('[data-action="chapters"]');if(b){b.classList.toggle('active',sheetOpen);b.setAttribute('aria-expanded',String(sheetOpen));}
-}
+const home=$('atlasHome'),lesson=$('atlasLesson'),viewer=$('atlasViewer'),empty=$('atlasEmpty'),viewport=$('viewport'),drawer=$('atlasDrawer');
 let page='home',term='',previewYear='all';
-const routes={home:'atlasHome',theory:'atlasTheory',models:'atlasModels',quiz:'atlasQuiz',annie:'atlasAnnie',profile:'atlasProfile',model:'atlasLesson'};
+const routes={home:'atlasHome',theory:'atlasTheory',models:'atlasModels',quiz:'atlasQuiz',profile:'atlasProfile',model:'atlasLesson'};
 const owl='<img class="annie-icon" src="./assets/annie.svg" alt="" width="34" height="34">';
 const person='<svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><path d="M5 19c1-7 13-7 14 0"/></svg>';
 const book='<svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-3-3-7-3-10-2v16c4-1 7 0 10 2 3-2 6-3 10-2V3c-3-1-7-1-10 2Zm0 0v16"/></svg>';
@@ -39,17 +34,39 @@ const hasModel=(i,k)=>modelCatalog.some(m=>m.chapter===chapters[i]?.id&&m.topics
 const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const topicAllowed=(i,k)=>previewYear==='all'||!topicYears[key(i,k)]?.length||topicYears[key(i,k)].includes(Number(previewYear));
 const shownTopics=(i)=>chapters[i].topics.map((t,k)=>({t,k})).filter(({k})=>topicAllowed(i,k));
+// Local continuation history: real opened items only, never simulated progress.
+const recentKey='anatomy4all.recent.v1';
+function getRecent(){try{const a=JSON.parse(localStorage.getItem(recentKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&['theory','model'].includes(x.page)&&chapters.some(c=>c.id===x.id&&Number.isInteger(x.topic)&&x.topic>=0&&x.topic<c.topics.length)).slice(0,12):[];}catch{return [];}}
+function remember(next,i,k){if(!['theory','model'].includes(next)||i<0||k<0)return;if(next==='theory'&&!data(i,k).length)return;if(next==='model'&&!hasModel(i,k))return;const item={page:next,id:chapters[i].id,topic:k};try{localStorage.setItem(recentKey,JSON.stringify([item,...getRecent().filter(x=>!(x.page===next&&x.id===item.id&&x.topic===k))].slice(0,12)));}catch{}}
 function renderNav(){
- const entry=(i,c)=>'<button type="button" data-ch="'+i+'" aria-label="'+c.title+'" class="rail-button '+(i===chapter?'active':'')+'"><span style="color:'+c.color+'">'+ico(c.icon)+'</span><span class="rail-flyout" aria-hidden="true">'+c.title+'</span></button>';
- $('navList').innerHTML='<button type="button" data-page="home" aria-label="Domů" class="rail-button '+(page==='home'?'active':'')+'">'+ico('grid')+'<span class="rail-flyout">Domů</span></button><div class="rail-divider"></div>'+chapters.map((c,i)=>shownTopics(i).length?entry(i,c):'').join('');
- const tabs=[['home','Domů',ico('home')],['theory','Teorie',book],['models','3D modely',ico('cube')],['quiz','Kvízy',check],['annie','Annie',owl]];
- $('mobileNav').innerHTML=tabs.map(([id,label,icon])=>'<button type="button" data-page="'+id+'" class="'+((page===id||(id==='models'&&page==='model'))?'active':'')+'" '+((page===id||(id==='models'&&page==='model'))?'aria-current="page"':'')+'>'+icon+'<span>'+label+'</span></button>').join('');
+ const tabs=[['home','Domů',ico('home')],['theory','Teorie',book],['models','3D modely',ico('cube')],['quiz','Kvízy',check]];
+ const html=tabs.map(([id,label,icon])=>'<button type="button" data-page="'+id+'" class="'+((page===id||(id==='models'&&page==='model'))?'active':'')+'" '+((page===id||(id==='models'&&page==='model'))?'aria-current="page"':'')+'>'+icon+'<span>'+label+'</span></button>').join('');
+ $('mobileNav').innerHTML=html;$('desktopNav').innerHTML=html;
  $('atlasHomeLink').classList.toggle('active',page==='profile');
 }
-function yearBar(){return '<div class="v6-year"><strong>Ročník:</strong>'+['all','1','2','3','4'].map(y=>'<button type="button" data-year="'+y+'" class="'+(previewYear===y?'active':'')+'">'+(y==='all'?'Všechny':y+'. ročník')+'</button>').join('')+'</div><p class="v6-muted">Rozdělení učiva podle ročníků doplníme podle výukových podkladů. Nepřiřazená témata zůstávají dostupná všem.</p>'}
+function yearBar(){return '<div class="v6-year"><strong>Ročník:</strong>'+['all','1','2','3','4'].map(y=>'<button type="button" data-year="'+y+'" class="'+(previewYear===y?'active':'')+'" aria-pressed="'+(previewYear===y)+'">'+(y==='all'?'Všechny':y+'. ročník')+'</button>').join('')+'</div><p class="v6-muted">Nepřiřazená témata jsou dostupná všem. Rozdělení podle ročníků postupně doplníme.</p>'}
+function renderRecent(){
+ const items=getRecent().filter(x=>topicAllowed(chapters.findIndex(c=>c.id===x.id),x.topic)).slice(0,8);
+ $('homeRecent').innerHTML=items.length?'<div class="recent-strip">'+items.map(x=>{const i=chapters.findIndex(c=>c.id===x.id),ch=chapters[i];return '<button type="button" class="recent-item" data-'+x.page+'="'+i+'/'+x.topic+'"><span class="recent-icon" style="background:'+ch.bg+';color:'+ch.color+'">'+(x.page==='model'?ico('cube'):ico(ch.icon))+'</span><strong>'+escape(ch.topics[x.topic])+'</strong><small>'+(x.page==='model'?'3D model':'Teorie')+'</small></button>'}).join('')+'</div>':'<div class="recent-empty">'+book+'<span>Až otevřeš výukové téma nebo model, objeví se tady pro rychlý návrat.</span></div>';
+}
+let bannerIndex=0;
+function renderBanners(){
+ const last=getRecent().find(x=>x.page==='model'),lastI=last?chapters.findIndex(c=>c.id===last.id):0,lastK=last?last.topic:0;
+ const modelAction=hasModel(lastI,lastK)?'data-model="'+lastI+'/'+lastK+'"':'data-page="models"';
+ const banners=[
+ {title:'Rozpracované kvízy',text:'Procvičování znalostí a testy',cta:'Přejít na kvízy',action:'data-page="quiz"',color:'mint',art:check},
+ {title:'Zajímavé téma',text:'Jak se orientovat na těle zvířete?',cta:'Objevit téma',action:'data-theory="0/0"',color:'gold',art:art(chapters[0])},
+ {title:'Tip od Annie',text:'Zkus vyhledat mediánní rovinu.',cta:'Zeptat se Annie',action:'data-action="annie-tip"',color:'lilac',art:owl},
+ {title:last?'Pokračovat ve 3D modelu':'Prozkoumej 3D atlas',text:last?chapters[lastI].topics[lastK]:'Kůň – anatomické roviny a směry',cta:'Otevřít model',action:modelAction,color:'blue',art:art(chapters[0])}
+ ];
+ $('bannerTrack').innerHTML=banners.map((x,i)=>'<article class="home-banner '+x.color+'" data-banner="'+i+'"><div class="banner-copy"><h2>'+x.title+'</h2><p>'+escape(x.text)+'</p><button type="button" '+x.action+'>'+x.cta+' →</button></div><div class="banner-art" aria-hidden="true">'+x.art+'</div></article>').join('');
+ $('bannerDots').innerHTML=banners.map((x,i)=>'<button type="button" data-banner-go="'+i+'" aria-label="Banner '+(i+1)+'" class="'+(bannerIndex===i?'active':'')+'"></button>').join('');
+}
+function selectBanner(i){const track=$('bannerTrack'),cards=[...track.children];if(!cards.length)return;bannerIndex=(i+cards.length)%cards.length;const el=cards[bannerIndex];track.scrollTo({left:el.offsetLeft-track.firstElementChild.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});updateBannerDots();}
+function updateBannerDots(){$('bannerDots').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',i===bannerIndex);b.setAttribute('aria-current',i===bannerIndex?'true':'false');});}
 function renderHome(){
- $('atlasCards').innerHTML=chapters.map((c,i)=>shownTopics(i).length?'<button class="atlas-card" data-ch="'+i+'" style="--tile-bg:'+c.bg+'"><div class="atlas-art">'+art(c)+'</div><div class="atlas-card-content"><h2>'+c.title+'</h2><p><span>'+shownTopics(i).length+' témat</span><span>Otevřít →</span></p></div></button>':'').join('');
- $('homeYears').innerHTML=yearBar();
+ $('atlasCards').innerHTML=chapters.map((ch,i)=>shownTopics(i).length?'<button class="home-topic" data-ch="'+i+'" style="--tile-bg:'+ch.bg+';--tile-color:'+ch.color+'"><span class="topic-art">'+art(ch)+'</span><span class="topic-title">'+ch.title+'<small>'+shownTopics(i).length+' témat</small></span><span class="topic-arrow">›</span></button>':'').join('');
+ $('homeYears').innerHTML=yearBar();renderBanners();renderRecent();
 }
 function renderTheory(){
  const root=$('atlasTheory');
@@ -82,10 +99,12 @@ function renderSearch(){
  out.innerHTML='<h2>Výsledky z aplikace</h2>'+(results.length?results.map(r=>'<article class="v6-result"><h3>'+escape(r.name)+'</h3><p>'+escape(r.text)+'</p><div class="v6-actions"><button class="v6-secondary" data-theory="'+r.i+'/'+r.k+'">'+book+' Teorie</button>'+(hasModel(r.i,r.k)?'<button class="v6-secondary" data-model="'+r.i+'/'+r.k+'" data-highlight="'+(r.key||'')+'">'+ico('cube')+' 3D model</button>':'')+'</div></article>').join(''):'<p class="v6-muted">V dostupném obsahu jsem nic nenašla. Zkus jiný anatomický pojem.</p>');
 }
 function renderAnnie(){
- $('atlasAnnie').innerHTML='<h1>Annie</h1><div class="v6-annie-head">'+owl+'<p>Annie vyhledává informace v učivu a 3D modelech aplikace.</p></div><form id="annieSearch" class="v6-search" role="search"><input id="annieQuery" type="search" aria-label="Hledaný pojem" placeholder="Co hledáš?" value="'+escape(term)+'"><button class="v6-primary" type="submit">Hledat</button></form><div id="annieResults" aria-live="polite"></div>';
+ $('atlasAnnie').innerHTML='<div class="annie-head">'+owl+'<div><strong>Annie</strong><small>Vyhledávání v aplikaci</small></div><button id="annieClose" type="button" aria-label="Zavřít Annie">×</button></div><div class="annie-body"><p class="annie-greeting">Ahoj! Najdu ti informace v učivu a 3D modelech. Co tě zajímá?</p><form id="annieSearch" class="v6-search" role="search"><input id="annieQuery" type="search" aria-label="Hledaný pojem" placeholder="Napiš, co chceš najít…" value="'+escape(term)+'"><button class="v6-primary" type="submit">Hledat</button></form><div id="annieResults" aria-live="polite"></div></div>';
+ $('annieClose').addEventListener('click',()=>setAnnie(false,true));
  $('annieSearch').addEventListener('submit',e=>{e.preventDefault();term=$('annieQuery').value;renderSearch();});
  $('annieQuery').addEventListener('input',e=>{term=e.target.value;renderSearch();});renderSearch();
 }
+function setAnnie(open,returnFocus=false){annieOpen=!!open;$('atlasAnnie').hidden=!annieOpen;$('annieBubble').setAttribute('aria-expanded',String(annieOpen));$('annieBubble').setAttribute('aria-label',annieOpen?'Zavřít Annie':'Otevřít Annie');if(annieOpen){renderAnnie();if(!mobile())$('annieQuery').focus({preventScroll:true});}else if(returnFocus)$('annieBubble').focus({preventScroll:true});}
 function renderQuiz(){
  $('atlasQuiz').innerHTML='<h1>Kvízy</h1><p class="atlas-intro">Procvičování znalostí a testy.</p><div class="v6-list"><div class="v6-row disabled"><span class="v6-symbol">'+check+'</span><span><strong>Rychlé procvičení</strong><small>Připravujeme</small></span></div><div class="v6-row disabled"><span class="v6-symbol">'+book+'</span><span><strong>Test kapitoly</strong><small>Připravujeme</small></span></div><button class="v6-row" data-page="profile"><span class="v6-symbol">'+ico('branch')+'</span><span><strong>Moje výsledky</strong><small>Po připojení uživatelských účtů</small></span><b>›</b></button></div>';
 }
@@ -96,14 +115,13 @@ function routePage(next,i=-1,k=-1,write=true){
  if(!routes[next])next='home';
  if((next==='theory'||next==='model')&&i>=0&&(!chapters[i]||k>=chapters[i].topics.length)){i=-1;k=-1;}
  if(next==='model'&&(i<0||k<0||!hasModel(i,k)))next='models';
- if(focus)toggleFocus();setSheet(false);setDrawer('');
- page=next;chapter=i;topic=k;
+ if(focus)toggleFocus();setDrawer('');
+ page=next;chapter=i;topic=k;remember(next,i,k);
  Object.entries(routes).forEach(([name,id])=>{$(id).hidden=name!==page;});
  if(page==='home')renderHome();
  if(page==='theory')renderTheory();
  if(page==='models')renderModels();
  if(page==='quiz')renderQuiz();
- if(page==='annie')renderAnnie();
  if(page==='profile')renderProfile();
  if(page==='model'){
   const c=chapters[i];$('chapterCrumb').textContent=c.title;$('topicTitle').textContent=c.topics[k];$('topicSelect').innerHTML=c.topics.map((t,j)=>hasModel(i,j)?'<option value="'+j+'">'+t+'</option>':'').join('');$('topicSelect').value=String(k);viewer.hidden=false;empty.hidden=true;
@@ -115,11 +133,12 @@ function routePage(next,i=-1,k=-1,write=true){
 }
 function fromHash(){
  const [p,id,k]=location.hash.slice(1).split('/');
+ if(p==='annie'){routePage('home',-1,-1,false);setAnnie(true);return;}
  if(routes[p]){const i=chapters.findIndex(c=>c.id===id);routePage(p,i,k===undefined?-1:Number(k)||0,false);}
  else{const i=chapters.findIndex(c=>c.id===p);if(i>=0){const t=Math.min(chapters[i].topics.length-1,Math.max(0,Number(id)||0));routePage(hasModel(i,t)?'model':'theory',i,t,false);}else routePage('home',-1,-1,false);}
 }
 function setDrawer(value){mode=value===mode?'':value;drawer.hidden=!mode;drawer.dataset.mode=mode;const titles={planes:'Anatomické roviny',directions:'Anatomické směry',views:'Pohledy',opacity:'Průhlednost',settings:'Nastavení modelu'};$('drawerTitle').textContent=titles[mode]||'';$('drawerViews').hidden=mode!=='views';$('drawerOpacity').hidden=mode!=='opacity';document.querySelectorAll('[data-drawer]').forEach(b=>{b.classList.toggle('active',b.dataset.drawer===mode);b.setAttribute('aria-pressed',String(b.dataset.drawer===mode));});}
-function toggleFocus(){focus=!focus;if(focus){setSheet(false);setDrawer('');}viewport.classList.toggle('atlas-focus',focus);document.body.classList.toggle('atlas-focus-mode',focus);requestAnimationFrame(()=>window.atlas3d?.resize());}
+function toggleFocus(){focus=!focus;if(focus){setDrawer('');}viewport.classList.toggle('atlas-focus',focus);document.body.classList.toggle('atlas-focus-mode',focus);requestAnimationFrame(()=>window.atlas3d?.resize());}
 const button=(icon,label,action,cls='')=>'<button type="button" class="'+cls+'" title="'+label+'" aria-label="'+label+'" '+action+'>'+ico(icon)+'</button>';
 const dock=(icon,label,action)=>'<button type="button" '+action+' title="'+label+'">'+ico(icon)+'<span>'+label+'</span></button>';
 $('atlasHomeLink').innerHTML=person;
@@ -135,7 +154,10 @@ $('planeOpacityProxy').addEventListener('input',e=>{const el=$('opacityRange');e
 $('opacityRange').addEventListener('input',e=>{$('planeOpacityProxy').value=e.target.value;$('planeOpacityValue').textContent=e.target.value+' %';});
 $('showLabels').addEventListener('change',()=>document.querySelectorAll('[data-action="labels"]').forEach(b=>{b.classList.toggle('active',$('showLabels').checked);b.setAttribute('aria-pressed',String($('showLabels').checked));}));
 $('topicSelect').addEventListener('change',e=>routePage('model',chapter,Number(e.target.value)));
-$('mobileSheetClose').addEventListener('click',()=>setSheet(false));veil.addEventListener('click',()=>setSheet(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen)setSheet(false);});
+$('annieBubble').addEventListener('click',()=>setAnnie(!annieOpen));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&annieOpen){e.stopPropagation();setAnnie(false,true);}});
+$('bannerPrev').addEventListener('click',()=>selectBanner(bannerIndex-1));$('bannerNext').addEventListener('click',()=>selectBanner(bannerIndex+1));
+$('bannerTrack').addEventListener('scroll',()=>{const t=$('bannerTrack'),a=[...t.children];if(t.scrollWidth<=t.clientWidth+2)return;const x=t.scrollLeft;bannerIndex=a.reduce((best,el,i)=>Math.abs(el.offsetLeft-a[0].offsetLeft-x)<Math.abs(a[best].offsetLeft-a[0].offsetLeft-x)?i:best,0);updateBannerDots();},{passive:true});
 $('atlasHomeLink').addEventListener('click',()=>routePage('profile'));$('atlasBrand').addEventListener('click',()=>routePage('home'));$('crumbHome').addEventListener('click',()=>routePage('home'));$('closeDrawer').addEventListener('click',()=>setDrawer(''));
 async function openAR(){
  const dialog=$('atlasAr'),status=$('arStatus'),root=$('arModel');dialog.showModal();root.replaceChildren();const source=window.atlas3d?.source();if(!source){status.textContent='Nejdřív načti model koně z dostupného webového zdroje. Vlastní lokální soubor zatím v AR nepodporujeme.';return;}
@@ -144,13 +166,16 @@ async function openAR(){
 $('arClose').addEventListener('click',()=>$('atlasAr').close());$('atlasAr').addEventListener('close',()=>$('arModel').replaceChildren());
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.dataset.page)routePage(b.dataset.page);
+ if(b.dataset.bannerGo!==undefined)selectBanner(Number(b.dataset.bannerGo));
+ else if(b.dataset.page){if(b.closest('#atlasAnnie'))setAnnie(false);routePage(b.dataset.page);}
  else if(b.dataset.year){previewYear=b.dataset.year;if(page==='home')renderHome();else if(page==='theory')renderTheory();renderNav();}
  else if(b.dataset.ch!==undefined)routePage('theory',Number(b.dataset.ch),-1);
- else if(b.dataset.theory){const [i,k]=b.dataset.theory.split('/').map(Number);routePage('theory',i,k);}
- else if(b.dataset.model){const [i,k]=b.dataset.model.split('/').map(Number);const highlight=b.dataset.highlight;routePage('model',i,k);if(highlight){const selector=k===0?'[data-plane="'+highlight+'"]':'[data-direction="'+highlight+'"],[data-glossary="'+highlight+'"]';const target=document.querySelector(selector);if(target){if(k===0){document.querySelectorAll('.plane-toggle').forEach(p=>{const wanted=p===target;if((p.getAttribute('aria-pressed')==='true')!==wanted)p.click();});}else if(target.getAttribute('aria-pressed')!=='true')target.click();if(!mode)setDrawer(k===0?'planes':'directions');}}}
+ else if(b.dataset.theory){if(b.closest('#atlasAnnie'))setAnnie(false);const [i,k]=b.dataset.theory.split('/').map(Number);routePage('theory',i,k);}
+ else if(b.dataset.model){if(b.closest('#atlasAnnie'))setAnnie(false);const [i,k]=b.dataset.model.split('/').map(Number);const highlight=b.dataset.highlight;routePage('model',i,k);if(highlight){const selector=k===0?'[data-plane="'+highlight+'"]':'[data-direction="'+highlight+'"],[data-glossary="'+highlight+'"]';const target=document.querySelector(selector);if(target){if(k===0){document.querySelectorAll('.plane-toggle').forEach(p=>{const wanted=p===target;if((p.getAttribute('aria-pressed')==='true')!==wanted)p.click();});}else if(target.getAttribute('aria-pressed')!=='true')target.click();if(!mode)setDrawer(k===0?'planes':'directions');}}}
  else if(b.dataset.drawer)setDrawer(b.dataset.drawer);
- else if(b.dataset.action){const m=window.atlas3d;switch(b.dataset.action){case'zoom-in':m?.zoom(1.2);break;case'zoom-out':m?.zoom(1/1.2);break;case'rotate':m?.rotate(20);break;case'center':m?.center();break;case'focus':toggleFocus();break;case'labels':$('showLabels').click();break;case'snapshot':m?.snapshot();break;case'ar':openAR();break;}}
+ else if(b.dataset.action){const m=window.atlas3d;switch(b.dataset.action){case'zoom-in':m?.zoom(1.2);break;case'zoom-out':m?.zoom(1/1.2);break;case'rotate':m?.rotate(20);break;case'center':m?.center();break;case'focus':toggleFocus();break;case'labels':$('showLabels').click();break;case'snapshot':m?.snapshot();break;case'ar':openAR();break;case'annie-tip':term='mediánní rovina';setAnnie(true);break;}}
 });
-window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);matchMedia('(max-width:760px)').addEventListener('change',()=>{setSheet(false);requestAnimationFrame(()=>window.atlas3d?.resize());});
+window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);matchMedia('(max-width:760px)').addEventListener('change',()=>{requestAnimationFrame(()=>window.atlas3d?.resize());});
+const heroAnimal=(kind)=>kind==='left'?'<svg viewBox="0 0 220 145" aria-hidden="true"><g fill="#c6e7dc"><circle cx="35" cy="112" r="52"/><circle cx="105" cy="120" r="65"/><circle cx="185" cy="128" r="45"/></g><g stroke="#b48b6a" stroke-width="1.5" stroke-linejoin="round"><path fill="#f3e7d6" d="M37 139 33 65 51 39 85 43 109 68 101 139Z"/><path fill="#b68b65" d="M43 69 21 51 14 64 36 83M91 67 114 44 125 60 105 85"/><path fill="#f5eee2" d="M39 54 58 32 82 32 101 56 93 100 48 100Z"/><path fill="#b58a69" d="M41 54 58 32 64 70 48 79M82 32 101 56 94 79 78 66"/><path fill="#e9b9ae" d="M47 88 64 79 86 82 95 94 86 109 59 111 47 101Z"/><path d="M58 31 50 19 43 30 48 41M84 32 94 19 101 32 95 43" fill="#d7c6a9"/><circle cx="55" cy="72" r="3" fill="#493b30"/><circle cx="84" cy="72" r="3" fill="#493b30"/></g><g stroke="#d39b98" stroke-width="1.5"><path d="M124 140 118 92 131 68 161 66 185 85 189 140" fill="#f2c7c1"/><path d="m125 84-9-28 25 12m26 0 24-12-9 30" fill="#efb6b0"/><ellipse cx="153" cy="108" rx="19" ry="13" fill="#e8a9a8"/><circle cx="147" cy="108" r="2" fill="#b67775"/><circle cx="159" cy="108" r="2" fill="#b67775"/><circle cx="137" cy="89" r="2.5" fill="#594747"/><circle cx="168" cy="89" r="2.5" fill="#594747"/></g></svg>':'<svg viewBox="0 0 220 145" aria-hidden="true"><g fill="#c6e7dc"><circle cx="40" cy="123" r="48"/><circle cx="125" cy="115" r="65"/><circle cx="200" cy="125" r="45"/></g><g stroke="#9e795c" stroke-width="1.4" stroke-linejoin="round"><path fill="#a87d59" d="M124 145 124 55 146 16 172 23 189 50 201 69 190 90 164 83 152 145Z"/><path fill="#78583f" d="M145 16 127 31 117 67 124 145 137 145 141 56Z"/><path fill="#c9a17c" d="m147 20 1-17 13 16m9 3 12-15 1 32M147 20 171 23 183 49 164 83 146 65Z"/><path fill="#e0c3a3" d="m164 83 19-34 18 20-11 21Z"/><circle cx="174" cy="44" r="3" fill="#42342d"/></g><g stroke="#b8aa96" stroke-width="1.4"><path fill="#f7f1e7" d="M16 143 12 108 24 83 56 77 84 89 99 118 93 143Z"/><path fill="#eee7da" d="M25 92 12 82 7 91 23 105m53-14 17-11 8 11-17 15"/><path fill="#e4d1ba" d="M30 90 53 81 76 94 70 122 53 133 36 122Z"/><circle cx="42" cy="105" r="2.5" fill="#50423c"/><circle cx="64" cy="105" r="2.5" fill="#50423c"/></g></svg>';
+document.querySelector('.hero-left').innerHTML=heroAnimal('left');document.querySelector('.hero-right').innerHTML=heroAnimal('right');
 fromHash();
