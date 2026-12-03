@@ -49,7 +49,8 @@ function renderRecent(){
  const items=getRecent().filter(x=>topicAllowed(chapters.findIndex(c=>c.id===x.id),x.topic)).slice(0,8);
  $('homeRecent').innerHTML=items.length?'<div class="recent-strip">'+items.map(x=>{const i=chapters.findIndex(c=>c.id===x.id),ch=chapters[i];return '<button type="button" class="recent-item" data-'+x.page+'="'+i+'/'+x.topic+'"><span class="recent-icon" style="background:'+ch.bg+';color:'+ch.color+'">'+(x.page==='model'?ico('cube'):ico(ch.icon))+'</span><strong>'+escape(ch.topics[x.topic])+'</strong><small>'+(x.page==='model'?'3D model':'Teorie')+'</small></button>'}).join('')+'</div>':'<div class="recent-empty">'+book+'<span>Až otevřeš výukové téma nebo model, objeví se tady pro rychlý návrat.</span></div>';
 }
-let bannerIndex=0;
+let bannerIndex=0,bannerTarget=null,bannerScrollTimer=null,bannerPaused=false,bannerLastMove=0;
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function renderBanners(){
  const last=getRecent().find(x=>x.page==='model'),lastI=last?chapters.findIndex(c=>c.id===last.id):0,lastK=last?last.topic:0;
  const modelAction=hasModel(lastI,lastK)?'data-model="'+lastI+'/'+lastK+'"':'data-page="models"';
@@ -61,9 +62,23 @@ function renderBanners(){
  ];
  $('bannerTrack').innerHTML=banners.map((x,i)=>'<article class="home-banner '+x.color+'" data-banner="'+i+'"><div class="banner-copy"><h2>'+x.title+'</h2><p>'+escape(x.text)+'</p><button type="button" '+x.action+'>'+x.cta+' →</button></div><div class="banner-art" aria-hidden="true">'+x.art+'</div></article>').join('');
  $('bannerDots').innerHTML=banners.map((x,i)=>'<button type="button" data-banner-go="'+i+'" aria-label="Banner '+(i+1)+'" class="'+(bannerIndex===i?'active':'')+'"></button>').join('');
+ clearTimeout(bannerScrollTimer);bannerTarget=null;bannerIndex=Math.min(bannerIndex,banners.length-1);
+ selectBanner(bannerIndex,false);updateBannerPause();
 }
-function selectBanner(i){const track=$('bannerTrack'),cards=[...track.children];if(!cards.length)return;bannerIndex=(i+cards.length)%cards.length;const el=cards[bannerIndex];track.scrollTo({left:el.offsetLeft-track.firstElementChild.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});updateBannerDots();}
+function selectBanner(i,animate=true){
+ const track=$('bannerTrack'),cards=[...track.children];if(!cards.length)return;
+ const next=((i%cards.length)+cards.length)%cards.length;bannerIndex=next;bannerTarget=next;bannerLastMove=Date.now();
+ const el=cards[next],left=el.offsetLeft-cards[0].offsetLeft;
+ track.scrollTo({left,behavior:animate&&!reducedMotion.matches?'smooth':'instant'});
+ updateBannerDots();
+ clearTimeout(bannerScrollTimer);bannerScrollTimer=setTimeout(syncBanner,650);
+}
+function syncBanner(){
+ const t=$('bannerTrack'),a=[...t.children];if(!a.length||home.hidden)return;
+ const x=t.scrollLeft;bannerIndex=a.reduce((best,el,i)=>Math.abs(el.offsetLeft-a[0].offsetLeft-x)<Math.abs(a[best].offsetLeft-a[0].offsetLeft-x)?i:best,0);bannerTarget=null;updateBannerDots();
+}
 function updateBannerDots(){$('bannerDots').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',i===bannerIndex);b.setAttribute('aria-current',i===bannerIndex?'true':'false');});}
+function updateBannerPause(){const b=$('bannerPause');b.hidden=reducedMotion.matches;b.textContent=bannerPaused?'▶':'Ⅱ';b.setAttribute('aria-label',bannerPaused?'Spustit automatické střídání bannerů':'Pozastavit automatické střídání bannerů');b.title=b.getAttribute('aria-label');}
 function renderHome(){
  $('atlasCards').innerHTML=chapters.map((ch,i)=>shownTopics(i).length?'<button class="home-topic" data-ch="'+i+'" style="--tile-bg:'+ch.bg+';--tile-color:'+ch.color+'"><span class="topic-art">'+art(ch)+'</span><span class="topic-title">'+ch.title+'<small>'+shownTopics(i).length+' témat</small></span><span class="topic-arrow">›</span></button>':'').join('');
  $('homeYears').innerHTML=yearBar();renderBanners();renderRecent();
@@ -157,7 +172,16 @@ $('topicSelect').addEventListener('change',e=>routePage('model',chapter,Number(e
 $('annieBubble').addEventListener('click',()=>setAnnie(!annieOpen));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&annieOpen){e.stopPropagation();setAnnie(false,true);}});
 $('bannerPrev').addEventListener('click',()=>selectBanner(bannerIndex-1));$('bannerNext').addEventListener('click',()=>selectBanner(bannerIndex+1));
-$('bannerTrack').addEventListener('scroll',()=>{const t=$('bannerTrack'),a=[...t.children];if(t.scrollWidth<=t.clientWidth+2)return;const x=t.scrollLeft;bannerIndex=a.reduce((best,el,i)=>Math.abs(el.offsetLeft-a[0].offsetLeft-x)<Math.abs(a[best].offsetLeft-a[0].offsetLeft-x)?i:best,0);updateBannerDots();},{passive:true});
+$('bannerTrack').addEventListener('scroll',()=>{clearTimeout(bannerScrollTimer);bannerScrollTimer=setTimeout(syncBanner,150);},{passive:true});
+$('bannerTrack').addEventListener('pointerdown',()=>{bannerLastMove=Date.now();},{passive:true});
+$('bannerPause').addEventListener('click',()=>{bannerPaused=!bannerPaused;bannerLastMove=Date.now();updateBannerPause();});
+reducedMotion.addEventListener('change',updateBannerPause);
+window.addEventListener('resize',()=>{if(page==='home')selectBanner(bannerIndex,false);});
+setInterval(()=>{
+ const carousel=document.querySelector('.home-banners');
+ if(page!=='home'||document.hidden||mobile()||bannerPaused||reducedMotion.matches||bannerTarget!==null||!carousel||carousel.matches(':hover,:focus-within')||Date.now()-bannerLastMove<6000)return;
+ selectBanner(bannerIndex+1);
+},500);
 $('atlasHomeLink').addEventListener('click',()=>routePage('profile'));$('atlasBrand').addEventListener('click',()=>routePage('home'));$('crumbHome').addEventListener('click',()=>routePage('home'));$('closeDrawer').addEventListener('click',()=>setDrawer(''));
 async function openAR(){
  const dialog=$('atlasAr'),status=$('arStatus'),root=$('arModel');dialog.showModal();root.replaceChildren();const source=window.atlas3d?.source();if(!source){status.textContent='Nejdřív načti model koně z dostupného webového zdroje. Vlastní lokální soubor zatím v AR nepodporujeme.';return;}
