@@ -129,3 +129,35 @@ html,body{background:var(--atlas-bg);color:var(--atlas-ink);height:auto;min-heig
  .hero-art svg{max-height:82px}.banner-pause{display:none}
 }
 @media(prefers-reduced-motion:reduce){.banner-track{scroll-behavior:auto}.banner-dots button{transition:none}}
+
+/* Study cards, Anatomy4All v7.2 */
+.study-lesson{padding:22px}
+.study-intro{padding:2px 0 15px;border-bottom:1px solid var(--atlas-border)}
+.study-intro h2{font-size:24px}
+.study-stats,.study-jumps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.study-stats span{font-size:12px;color:#52666e;background:#f0f5f5;padding:6px 10px;border-radius:20px}
+.study-jumps{padding:14px 0 5px}
+.study-jumps .v6-secondary{font-size:12px;text-align:left}
+.study-group{margin:24px 0;scroll-margin-top:94px}
+.study-group .study-group-title{display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 11px;color:var(--atlas-ink)}
+.study-group-title>span{width:9px;height:9px;border-radius:50%;background:var(--study-accent);flex:none}
+.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.study-card{border:1px solid var(--atlas-border);border-top:3px solid var(--study-accent);border-radius:12px;background:#fff;padding:14px;min-width:0}
+.study-card h4{font-size:15px;line-height:1.35;color:var(--atlas-ink);margin:0 0 8px}
+.study-card p{margin:0;line-height:1.58;overflow-wrap:anywhere}
+.study-related{border:1px solid var(--atlas-border);background:#f5faf8;border-radius:12px;padding:14px}
+.study-recall{display:grid;gap:7px;margin:12px 0}
+.study-question{border:1px solid var(--atlas-border);border-radius:10px;background:#f8fafb}
+.study-question summary,.study-quiz-topic>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:12px;font-size:14px;color:var(--atlas-ink);font-weight:600;line-height:1.5}
+.study-question summary::-webkit-details-marker,.study-quiz-topic>summary::-webkit-details-marker{display:none}
+.study-question summary:focus-visible,.study-quiz-topic>summary:focus-visible{outline:2px solid #328c81;outline-offset:3px;border-radius:8px}
+.study-number{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:#e1f1ec;color:#236c61;font-size:12px}
+.study-reveal{margin-left:auto;color:#328c81;font-size:22px;line-height:1;flex:none}
+.study-question[open]>summary .study-reveal,.study-quiz-topic[open]>summary .study-reveal{transform:rotate(45deg)}
+.study-question>p{margin:0 12px 12px 48px;padding-top:10px;border-top:1px solid var(--atlas-border)}
+.study-quiz-topic>summary{padding:0}
+.study-quiz-topic>summary small{display:block;color:#68808a;font-size:12px;font-weight:400}
+.study-source{border-top:1px solid var(--atlas-border);padding-top:14px;color:#52666e;font-size:12px}
+.study-source p{font-size:12px;margin:5px 0;color:#52666e}
+@media(max-width:760px){.study-lesson{padding:13px}.study-grid{grid-template-columns:1fr}.study-intro h2{font-size:21px}.study-card{padding:12px}.study-group{scroll-margin-top:80px}}
+@media(prefers-reduced-motion:no-preference){.study-reveal{transition:transform .15s ease}}
