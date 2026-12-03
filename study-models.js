@@ -106,12 +106,19 @@ function heart(system=false){
 let horsePromise;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const horseParts=[
- ['head','Hlava','Hlava, nosní hřbet, čenich, oči, uši.',/^(hlava|nosnih[rř]bet|cenich|spodn ipysk|nozdra|oko|ucho)/],
+ ['head','Hlava','Hlava, nosní hřbet, čenich, oči, uši.',/^(hlava|nosnih[rř]bet|cenich|spodnipysk|nozdra|oko|ucho)/],
  ['neck','Krk','Šíje, boční plocha a hrdlo.',/^(krk|korenkrku)/],
  ['trunk','Trup','Hrudník, hřbet, břicho a záď.',/^(trupkone|hrudnik|zad)$/],
  ['fore','Hrudní končetiny','Plece, předloktí, karpus, záprstí, spěnka a kopyto.',/predni/],
  ['hind','Pánevní končetiny','Kyčel, stehno, hlezno, bérec, spěnka a kopyto.',/zadni/],
  ['tail','Ocas','Kořen a žíně ocasu.',/^(korenocasu|zineocasu)/]
+];
+const horseDetailParts=[
+ ['head','nose','Nosní hřbet',/^nosnihrbet/],['head','nostrils','Nozdry',/^nozdra/],['head','muzzle','Čenich',/^cenich/],['head','eyes','Oči',/^oko/],['head','ears','Ušní boltce',/^ucho/],
+ ['neck','neckroot','Kořen krku',/^korenkrku/],['trunk','chest','Hrudník',/^hrudnik/],['trunk','croup','Záď',/^zad$/],
+ ['fore','shoulder','Plece',/^plecepredni/],['fore','foreupper','Horní část hrudní končetiny',/^hornicastpredni/],['fore','carpus','Karpus (zápěstí)',/^karpuspredni/],['fore','metacarpus','Metakarpus (záprstí)',/^metakarpuspredni/],['fore','forepastern','Spěnka',/^spenkapredni/],['fore','forehoof','Kopyto',/^kopytopredni/],
+ ['hind','hip','Kyčel',/^kycelzadni/],['hind','thigh','Stehno',/^stehnozadni/],['hind','hock','Hlezno',/^hleznozadni/],['hind','shank','Zadní bérec',/^zadnibereczadni/],['hind','hindpastern','Spěnka',/^spenkazadni/],['hind','hindhoof','Kopyto',/^kopytozadni/],
+ ['tail','tailroot','Kořen ocasu',/^korenocasu/]
 ];
 async function horse(){
  if(!horsePromise)horsePromise=new GLTFLoader().loadAsync('./models/kun.glb').then(x=>x.scene);
@@ -123,6 +130,11 @@ async function horse(){
   if(!nodes.length)continue;
   const bounds=new T.Box3();nodes.forEach(n=>bounds.expandByObject(n));const p=bounds.getCenter(V());p.z=bounds.max.z+.06;
   g.userData.labels??=[];g.userData.labels.push({id,name,desc,object:null,nodes,point:p});
+ }
+ for(const [parent,id,name,re] of horseDetailParts){
+  const nodes=[];body.traverse(n=>{if(n.isMesh&&re.test(norm(n.name)))nodes.push(n);});if(!nodes.length)continue;
+  const bounds=new T.Box3();nodes.forEach(n=>bounds.expandByObject(n));const p=bounds.getCenter(V());p.z=bounds.max.z+.045;
+  g.userData.labels??=[];g.userData.labels.push({id,name,desc:'Detail krajiny na výukovém modelu koně.',nodes,point:p,parent});
  }
  return g;
 }
@@ -167,20 +179,20 @@ export async function mountStudyModel(host,k){
  r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.domElement.className='study3d-canvas';stage.prepend(r.domElement);stage.querySelector('.study3d-loading').remove();
  const s=scene();s.add(g);const aspect=()=>Math.max(.5,stage.clientWidth/Math.max(1,stage.clientHeight));const initialDir=k===0?V(-.25,.18,6):V(2,1.5,6);let fit=cameraFor(g,aspect(),initialDir.clone()),cam=fit.c;
  const controls=new OrbitControls(cam,r.domElement);controls.target.copy(fit.center);controls.enablePan=false;controls.enableDamping=true;controls.autoRotateSpeed=.7;controls.minZoom=.65;controls.maxZoom=3.5;controls.update();
- let selected=null,show=true,frame=0,stopped=false,labels=[],originalMaterials=new Map();
+ let selected=null,show=true,frame=0,stopped=false,labels=[],allLabels=[],horseGroup=null,originalMaterials=new Map();
  function clearHighlight(){for(const [n,m] of originalMaterials){const now=Array.isArray(n.material)?n.material:[n.material];now.forEach(x=>x.dispose());n.material=m;}originalMaterials.clear();}
- function pick(id,focus=false){const item=labels.find(x=>x.id===id);if(!item)return;clearHighlight();selected=id;detail.textContent=item.name+' — '+item.desc;parts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===id)));overlay.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.part===id));
+ function pick(id,focus=false){const item=allLabels.find(x=>x.id===id);if(!item)return;clearHighlight();selected=id;if(k===0&&!item.parent){horseGroup=id;setLabels();}detail.textContent=item.name+' — '+item.desc;parts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===id)));overlay.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.part===id));
  const nodes=item.nodes||[];if(item.object)item.object.traverse(n=>{if(n.isMesh&&(n.userData.part===id||k===2))nodes.push(n)});
  for(const n of new Set(nodes)){originalMaterials.set(n,n.material);n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();for(const m of (Array.isArray(n.material)?n.material:[n.material])){m.emissive?.setHex(0x1d665b);m.emissiveIntensity=.33;}}
- if(focus&&k===2&&item.object){const b=new T.Box3().setFromObject(item.object);controls.target.copy(b.getCenter(V()));cam.position.copy(controls.target).add(initialDir.clone().normalize().multiplyScalar(15));cam.zoom=1.65;cam.updateProjectionMatrix();controls.update();}
+ if(focus&&((k===2&&item.object)||(k===0&&item.nodes?.length))){const b=new T.Box3();if(item.nodes)item.nodes.forEach(n=>b.expandByObject(n));else b.setFromObject(item.object);controls.target.copy(b.getCenter(V()));cam.position.copy(controls.target).add(initialDir.clone().normalize().multiplyScalar(15));cam.zoom=item.parent?2.45:1.55;cam.updateProjectionMatrix();controls.update();}
  }
- function setLabels(){labels=g.userData.labels||[];parts.replaceChildren();overlay.replaceChildren();for(const a of labels){const b=document.createElement('button');b.type='button';b.dataset.part=a.id;b.textContent=a.name;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>pick(a.id,true));parts.append(b);const l=document.createElement('button');l.type='button';l.className='study3d-label';l.dataset.part=a.id;l.textContent=a.name;l.addEventListener('click',()=>pick(a.id,true));overlay.append(l);}}
+ function setLabels(){allLabels=g.userData.labels||[];labels=allLabels.filter(x=>!x.parent||x.parent===horseGroup);parts.replaceChildren();overlay.replaceChildren();if(k===0&&horseGroup){const back=document.createElement('button');back.type='button';back.textContent='‹ Všechny krajiny';back.addEventListener('click',reset);parts.append(back);}for(const a of labels){const b=document.createElement('button');b.type='button';b.dataset.part=a.id;b.textContent=a.name;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>pick(a.id,true));parts.append(b);const l=document.createElement('button');l.type='button';l.className='study3d-label';l.dataset.part=a.id;l.textContent=a.name;l.addEventListener('click',()=>pick(a.id,true));overlay.append(l);}}
  setLabels();
- function reset(){clearHighlight();selected=null;detail.textContent='Vyber popisek nebo část modelu.';parts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));overlay.querySelectorAll('button').forEach(b=>b.classList.remove('selected'));fit=cameraFor(g,aspect(),initialDir.clone());cam.position.copy(fit.c.position);cam.zoom=1;cam.left=fit.c.left;cam.right=fit.c.right;cam.top=fit.c.top;cam.bottom=fit.c.bottom;controls.target.copy(fit.center);cam.updateProjectionMatrix();controls.update();}
+ function reset(){clearHighlight();selected=null;horseGroup=null;setLabels();detail.textContent='Vyber popisek nebo část modelu.';parts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));overlay.querySelectorAll('button').forEach(b=>b.classList.remove('selected'));fit=cameraFor(g,aspect(),initialDir.clone());cam.position.copy(fit.c.position);cam.zoom=1;cam.left=fit.c.left;cam.right=fit.c.right;cam.top=fit.c.top;cam.bottom=fit.c.bottom;controls.target.copy(fit.center);cam.updateProjectionMatrix();controls.update();}
  const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r.setSize(w,h,false);const a=w/h,span=fit.span;cam.left=-span*a/2;cam.right=span*a/2;cam.top=span/2;cam.bottom=-span/2;cam.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(stage);resize();
  host.querySelectorAll('[data-local]').forEach(b=>b.addEventListener('click',()=>{switch(b.dataset.local){case'reset':reset();break;case'rotate':controls.autoRotate=!controls.autoRotate;b.setAttribute('aria-pressed',String(controls.autoRotate));break;case'labels':show=!show;overlay.hidden=!show;b.setAttribute('aria-pressed',String(show));break;case'plus':cam.zoom=Math.min(3.5,cam.zoom*1.2);cam.updateProjectionMatrix();break;case'minus':cam.zoom=Math.max(.65,cam.zoom/1.2);cam.updateProjectionMatrix();break;}}));
  let down;const ray=new T.Raycaster();r.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);r.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const rect=r.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1),cam);const hits=ray.intersectObject(g,true);const h=hits.find(x=>x.object.userData.part&&x.object.userData.part!=='membrane'&&x.object.userData.part!=='cytoplasm')||hits.find(x=>x.object.userData.part);if(h)pick(h.object.userData.part,false);});
- function animate(){if(stopped)return;if(!host.isConnected){unmountStudyModel();return;}frame=requestAnimationFrame(animate);controls.update();r.render(s,cam);const w=stage.clientWidth,h=stage.clientHeight;for(let i=0;i<labels.length;i++){const p=labels[i].point.clone().project(cam),el=overlay.children[i],x=(p.x+1)*w/2,y=(1-p.y)*h/2;el.style.left=Math.max(52,Math.min(w-52,x))+'px';el.style.top=Math.max(18,Math.min(h-18,y))+'px';el.hidden=p.z>1||p.z< -1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1;}}
+ function animate(){if(stopped)return;if(!host.isConnected){unmountStudyModel();return;}frame=requestAnimationFrame(animate);controls.update();r.render(s,cam);const w=stage.clientWidth,h=stage.clientHeight;for(let i=0;i<labels.length;i++){const p=labels[i].point.clone().project(cam),el=overlay.children[i],x=(p.x+1)*w/2,y=(1-p.y)*h/2;el.style.left=Math.max(52,Math.min(w-52,x))+'px';el.style.top=Math.max(18,Math.min(h-18,y))+'px';el.hidden=p.z>1||p.z< -1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||(k===0&&horseGroup&&labels[i].id!==horseGroup&&labels[i].parent!==horseGroup);}}
  current=()=>{stopped=true;cancelAnimationFrame(frame);ro.disconnect();clearHighlight();controls.dispose();r.dispose();r.forceContextLoss();if(k!==0)disposeObject(g);};animate();
 }
