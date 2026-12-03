@@ -195,3 +195,33 @@ html,body{background:var(--atlas-bg);color:var(--atlas-ink);height:auto;min-heig
 @media(max-width:600px){.study-map{padding:13px}.study-flow{display:grid;grid-template-columns:1fr;gap:4px}.study-flow-node{grid-template-columns:80px 1fr;align-items:center;text-align:left;padding:3px 9px}.study-flow-node strong{font-size:13px}.study-flow-arrow{text-align:center;transform:rotate(90deg);height:17px}.study-route-grid{grid-template-columns:1fr}.study-route-card{display:grid;grid-template-columns:82px 1fr;column-gap:9px;align-items:center}.study-route-card svg{grid-column:1;grid-row:1/5}.study-route-card>*:not(svg){grid-column:2}.study-route-card>b{margin-top:0}.study-visual svg{height:100px}.study-tissue-links{grid-template-columns:1fr}}
 
 .study-infographic{background:white;border:1px solid var(--atlas-border);border-radius:12px;padding:13px;margin:12px 0}.study-infographic summary{cursor:pointer;font-size:14px;font-weight:650;color:#315d55}.study-infographic p{font-size:12px;color:#52666e}.study-infographic img{display:block;width:100%;height:auto;border-radius:10px}
+
+/* 7.4: rendered anatomical pictures and interactive models */
+.study-render{display:block;width:100%;height:auto;object-fit:contain;aspect-ratio:520/300;border-radius:10px;background:#f5f8f7;color:#587078;font-size:12px}
+.study-visual .study-render{width:100%;height:clamp(170px,20vw,260px);object-fit:contain;background:#f5f8f7}
+.study-flow-node .study-render{height:auto;min-width:0}
+.study-route-card .study-render{height:auto;width:100%}
+.atlas-art .study-render{width:100%;height:100%;object-fit:contain}
+.study3d{border:1px solid var(--atlas-border);background:white;padding:16px;border-radius:16px;margin:18px 0;scroll-margin-top:85px}
+.study3d-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px}
+.study3d-head small{color:#328c81;font-weight:750;letter-spacing:.1em;font-size:10px}
+.study3d-head h3{margin:4px 0 0;font-size:21px;color:#18353e}
+.study3d-head>span{font-size:11px;background:#e8f4ee;padding:6px 9px;border-radius:8px;color:#328c81;white-space:nowrap}
+.study3d-tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.study3d-tools button,.study3d-parts button{border:1px solid #d6e5e2;border-radius:8px;background:#fff;color:#254b4a;font:inherit;font-size:12px;padding:8px 10px;cursor:pointer}
+.study3d-tools button[aria-pressed=true],.study3d-parts button[aria-pressed=true]{background:#e2f2ec;border-color:#328c81;color:#1d6e62;font-weight:700}
+.study3d-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,220px);gap:10px;align-items:start}
+.study3d-stage{height:clamp(330px,44vw,520px);position:relative;overflow:hidden;border-radius:13px;border:1px solid #e0eae5;background:#f5f8f7;touch-action:none}
+.study3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.study3d-loading{position:absolute;inset:0;display:grid;place-items:center;color:#5a7774;font-size:13px}
+.study3d-labels{position:absolute;inset:0;pointer-events:none}
+.study3d-label{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.94);border:1px solid #b5ceca;border-radius:5px;padding:4px 6px;color:#234d48;font-size:10px;font-weight:650;max-width:145px;box-shadow:0 2px 6px #173a3820;pointer-events:auto;cursor:pointer;line-height:1.15}
+.study3d-label.selected{background:#287b70;color:white;border-color:#287b70;z-index:3}
+.study3d-side{padding:10px 0;min-width:0}
+.study3d-side>strong{font-size:12px;color:#2e5552}
+.study3d-parts{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.study3d-parts button{text-align:left;overflow-wrap:anywhere}
+.study3d-detail{background:#eff7f3;border-left:3px solid #328c81;padding:10px;border-radius:7px;line-height:1.45;font-size:12px;color:#315b54}
+.study3d-note{font-size:11px;color:#657b82;margin:10px 0 0}
+#atlasStudyViewer .study3d-stage{height:clamp(380px,52vw,650px)}
+@media(max-width:600px){.study-visual .study-render{height:190px}.study-route-card .study-render{grid-column:1;grid-row:1/5}.study-flow-node .study-render{width:80px}.study3d{padding:10px}.study3d-layout{grid-template-columns:1fr}.study3d-stage,#atlasStudyViewer .study3d-stage{height:360px}.study3d-side{padding:3px 0}.study3d-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.study3d-head h3{font-size:17px}.study3d-head>span{font-size:9px}.study3d-label{font-size:9px;max-width:110px}}

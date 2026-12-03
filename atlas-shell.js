@@ -1,5 +1,12 @@
-import {lessons,topicYears,modelCatalog,studyMeta,studyQuizzes} from "./atlas-content.js?v=7.2.0";
-import {diagram,cardDiagram} from "./study-diagrams.js?v=7.3.0";
+import {lessons,topicYears,modelCatalog,studyMeta,studyQuizzes} from "./atlas-content.js?v=7.4.0";
+let studyModule=null;
+const study3d=()=>studyModule||(studyModule=import('./study-models.js?v=7.4.0'));
+const studyImage=(type,alt)=>'<img class="study-render" data-study-image="'+type+'" alt="'+escape(alt)+'" decoding="async" width="520" height="300">';
+function setupStudy(root,k,modelOnly=false){
+ study3d().then(m=>{if(!root.isConnected||root.hidden||(!modelOnly&&page!=='theory')||(modelOnly&&page!=='model'))return;const host=root.querySelector('[data-study-model]');if(host&&Number(host.dataset.studyModel)===k)m.mountStudyModel(host,k);m.hydrateStudyImages(root);}).catch(e=>{const host=root.querySelector('[data-study-model]');if(host)host.textContent='Prostorový atlas se nepodařilo načíst. Zkontroluj připojení.';console.warn(e);});
+}
+function studyModelPanel(k){return '<section class="study3d" id="study-model" data-study-model="'+k+'"><p>Načítám interaktivní 3D atlas…</p></section>';}
+
 
 const chapters=[
  {id:'roviny',title:'Anatomické roviny a směry',topics:['Anatomické roviny','Anatomické směry'],color:'#328c81',bg:'#dceee9',icon:'axis',live:true},
@@ -112,16 +119,12 @@ const groupLinks={
  'Krajiny končetin':'Nakonec sledujeme končetiny od místa spojení s trupem směrem ke kopytu nebo paznehtu.'
 };
 function studyMap(i,k){
- const levels=[['Buňka','cell','1'],['Tkáň','epithelium','2'],['Orgán','heart',null],['Orgánová soustava','vessel',null],['Organismus','horse','0']];
+ const levels=[['Buňka','cell','1'],['Tkáň','cardiac','2'],['Orgán','heart',null],['Orgánová soustava','vessel',null],['Organismus','horse','0']];
  const active=k===0?4:k===1?0:k===2?1:-1;
- return '<section class="study-map"><small class="study-eyebrow">JAK TO SPOLU SOUVISÍ</small><h2>Od buňky k celému zvířeti</h2><p>Každá úroveň vzniká spoluprací částí předchozí úrovně. Krajiny těla pak popisují povrch celého organismu.</p><div class="study-flow">'+levels.map(([label,type,route],n)=>{const inner=diagram(type)+'<strong>'+label+'</strong>';return (n?'<span class="study-flow-arrow" aria-hidden="true">→</span>':'')+(route!==null?'<button type="button" class="study-flow-node '+(active===n?'current':'')+'" data-theory="'+i+'/'+route+'">'+inner+'</button>':'<div class="study-flow-node">'+inner+'</div>');}).join('')+'</div><div class="study-map-note"><strong>Příklad: srdce a krevní oběh</strong><p>Svalové buňky tvoří srdeční svalovinu. Ta spolu s dalšími tkáněmi vytváří srdce. Srdce a cévy společně zajišťují krevní oběh v těle zvířete.</p></div></section>';
-}
-function studyInfographic(k){
- const file=k===1?'cell':k===2?'tissues':k===0?'regions':'overview';
- return '<details class="study-infographic" hidden><summary>Doplňková ilustrační infografika</summary><p>Generované orientační schéma; není ověřenou anatomickou mapou. Pro přesné názvosloví a lokalizaci používej výukový text.</p><img src="./assets/stavba/'+file+'.png" alt="Doplňková infografika – '+file+'" onload="this.closest(\'details\').hidden=false" loading="eager"></details>';
+ return '<section class="study-map"><small class="study-eyebrow">JAK TO SPOLU SOUVISÍ</small><h2>Od buňky k celému zvířeti</h2><p>Každá úroveň vzniká spoluprací částí předchozí úrovně. Krajiny těla pak popisují povrch celého organismu.</p><div class="study-flow">'+levels.map(([label,type,route],n)=>{const inner=studyImage(type,label)+'<strong>'+label+'</strong>';return (n?'<span class="study-flow-arrow" aria-hidden="true">→</span>':'')+(route!==null?'<button type="button" class="study-flow-node '+(active===n?'current':'')+'" data-theory="'+i+'/'+route+'">'+inner+'</button>':'<div class="study-flow-node">'+inner+'</div>');}).join('')+'</div><div class="study-map-note"><strong>Příklad: srdce a krevní oběh</strong><p>Svalové buňky tvoří srdeční svalovinu. Ta spolu s dalšími tkáněmi vytváří srdce. Srdce a cévy společně zajišťují krevní oběh v těle zvířete.</p></div></section>';
 }
 function studyOverview(i,k){
- return studyMap(i,k)+'<div class="study-route"><small class="study-eyebrow">DOPORUČENÝ POSTUP STUDIA</small><div class="study-route-grid">'+studySteps.map((step,n)=>'<button type="button" class="study-route-card '+(k===step.k?'current':'')+'" data-theory="'+i+'/'+step.k+'"><span class="study-step">Krok '+(n+1)+' / 3</span>'+diagram(step.type)+'<strong>'+step.title+'</strong><span>'+step.why+'</span><b>'+(k===step.k?'Právě studuješ':'Otevřít lekci →')+'</b></button>').join('')+'</div></div>'+studyInfographic(k);
+ return studyMap(i,k)+'<div class="study-route"><small class="study-eyebrow">DOPORUČENÝ POSTUP STUDIA</small><div class="study-route-grid">'+studySteps.map((step,n)=>'<button type="button" class="study-route-card '+(k===step.k?'current':'')+'" data-theory="'+i+'/'+step.k+'"><span class="study-step">Krok '+(n+1)+' / 3</span>'+studyImage(step.k===2?'tissues':step.type,step.title)+'<strong>'+step.title+'</strong><span>'+step.why+'</span><b>'+(k===step.k?'Právě studuješ':'Otevřít lekci →')+'</b></button>').join('')+'</div></div>';
 }
 function studyBridge(i,k){
  const n=studyOrder.indexOf(k),step=studySteps[n],next=studySteps[n+1],prev=studySteps[n-1];
@@ -130,7 +133,7 @@ function studyBridge(i,k){
 
 function studyLesson(i,k){
  const id=key(i,k),meta=studyMeta[id],items=data(i,k),groups=[...new Set(items.map(x=>x.group))],questions=studyQuizzes[id]||[];
- return '<article class="v6-article study-lesson"><div class="study-intro"><small class="study-eyebrow">KROK '+(studyOrder.indexOf(k)+1)+' / 3</small><h2>'+escape(chapters[i].topics[k])+'</h2><p>'+escape(meta.intro)+'</p><div class="study-stats"><span>'+items.length+' výukových karet</span><span>'+questions.length+' kontrolních otázek</span></div></div><div class="study-jumps" aria-label="Přejít na část lekce">'+groups.map((g,n)=>'<button type="button" class="v6-secondary" data-study-jump="study-group-'+n+'">'+escape(g)+'</button>').join('')+'<button type="button" class="v6-secondary" data-study-jump="study-review">Procvičení</button></div>'+groups.map((g,n)=>'<section id="study-group-'+n+'" class="study-group"><h3 class="study-group-title" style="--study-accent:'+items.find(x=>x.group===g).color+'"><span></span>'+escape(g)+'</h3><p class="study-group-context">'+escape(groupLinks[g]||'')+'</p><div class="study-grid">'+items.filter(x=>x.group===g).map(x=>'<div class="study-card" style="--study-accent:'+x.color+'"><div class="study-visual">'+cardDiagram(k,x)+'</div><div class="study-card-body"><h4>'+escape(x.name)+'</h4><p>'+escape(x.text)+'</p></div></div>').join('')+'</div></section>').join('')+(k===0?'<div class="study-related"><h3>Související učivo</h3><div class="v6-actions"><button type="button" class="v6-secondary" data-theory="0/0">Anatomické roviny</button><button type="button" class="v6-secondary" data-theory="0/1">Anatomické směry</button><button type="button" class="v6-primary" data-model="0/0">'+ico('cube')+' Prozkoumat 3D roviny koně</button></div></div>':'')+'<section id="study-review" class="study-group"><h3 class="study-group-title" style="--study-accent:#328c81"><span></span>Ověř si znalosti</h3><p>Odpověz si nahlas a potom rozbal správnou odpověď.</p>'+recallCards(id)+'</section>'+studyBridge(i,k)+'<footer class="study-source"><strong>Studijní podklady</strong><p>'+escape(meta.source)+'</p>'+(meta.note?'<p>'+escape(meta.note)+'</p>':'')+'</footer></article>';
+ return '<article class="v6-article study-lesson"><div class="study-intro"><small class="study-eyebrow">KROK '+(studyOrder.indexOf(k)+1)+' / 3</small><h2>'+escape(chapters[i].topics[k])+'</h2><p>'+escape(meta.intro)+'</p><div class="study-stats"><span>'+items.length+' výukových karet</span><span>'+questions.length+' kontrolních otázek</span></div></div>'+studyModelPanel(k)+'<div class="study-jumps" aria-label="Přejít na část lekce"><button type="button" class="v6-secondary" data-study-jump="study-model">3D atlas</button>'+groups.map((g,n)=>'<button type="button" class="v6-secondary" data-study-jump="study-group-'+n+'">'+escape(g)+'</button>').join('')+'<button type="button" class="v6-secondary" data-study-jump="study-review">Procvičení</button></div>'+groups.map((g,n)=>'<section id="study-group-'+n+'" class="study-group"><h3 class="study-group-title" style="--study-accent:'+items.find(x=>x.group===g).color+'"><span></span>'+escape(g)+'</h3><p class="study-group-context">'+escape(groupLinks[g]||'')+'</p><div class="study-grid">'+items.filter(x=>x.group===g).map(x=>'<div class="study-card" style="--study-accent:'+x.color+'"><div class="study-visual">'+studyImage(x.key,x.name)+'</div><div class="study-card-body"><h4>'+escape(x.name)+'</h4><p>'+escape(x.text)+'</p></div></div>').join('')+'</div></section>').join('')+(k===0?'<div class="study-related"><h3>Související učivo</h3><div class="v6-actions"><button type="button" class="v6-secondary" data-theory="0/0">Anatomické roviny</button><button type="button" class="v6-secondary" data-theory="0/1">Anatomické směry</button><button type="button" class="v6-primary" data-model="0/0">'+ico('cube')+' Prozkoumat 3D roviny koně</button></div></div>':'')+'<section id="study-review" class="study-group"><h3 class="study-group-title" style="--study-accent:#328c81"><span></span>Ověř si znalosti</h3><p>Odpověz si nahlas a potom rozbal správnou odpověď.</p>'+recallCards(id)+'</section>'+studyBridge(i,k)+'<footer class="study-source"><strong>Studijní podklady</strong><p>'+escape(meta.source)+'</p>'+(meta.note?'<p>'+escape(meta.note)+'</p>':'')+'</footer></article>';
 }
 
 function renderTheory(){
@@ -138,9 +141,11 @@ function renderTheory(){
  if(chapter<0){root.innerHTML='<h1>Teorie</h1><p class="atlas-intro">Vyber si výukovou kapitolu.</p>'+yearBar()+'<div class="v6-list">'+chapters.map((c,i)=>shownTopics(i).length?'<button class="v6-row" data-ch="'+i+'"><span class="v6-symbol" style="background:'+c.bg+';color:'+c.color+'">'+ico(c.icon)+'</span><span><strong>'+c.title+'</strong><small>'+shownTopics(i).length+' témat</small></span><b>›</b></button>':'').join('')+'</div>';return;}
  const c=chapters[chapter],items=topic<0?[]:data(chapter,topic);
  root.innerHTML='<button class="v6-link" data-page="theory">‹ Všechny kapitoly</button><div class="v6-chapter" style="background:'+c.bg+';color:'+c.color+'">'+ico(c.icon)+'<h1>'+c.title+'</h1></div>'+(c.id==='stavba'?studyOverview(chapter,topic):'<h2>Témata kapitoly</h2><div class="v6-list">'+shownTopics(chapter).map(({t,k})=>'<button class="v6-row '+(topic===k?'selected':'')+'" data-theory="'+chapter+'/'+k+'">'+book+'<span><strong>'+t+'</strong></span><b>›</b></button>').join('')+'</div>')+(topic<0?'':studyMeta[key(chapter,topic)]?studyLesson(chapter,topic):('<article class="v6-article"><h2>'+c.topics[topic]+'</h2>'+(items.length?items.map(x=>'<div class="v6-definition"><h3 style="color:'+(x.color||'#328c81')+'">'+x.name+'</h3><p>'+escape(x.text)+'</p>'+(hasModel(chapter,topic)?'<button class="v6-link" data-model="'+chapter+'/'+topic+'" data-highlight="'+x.key+'">Zobrazit ve 3D →</button>':'')+'</div>').join(''):'<p class="v6-muted">Výukový obsah připravujeme podle prezentace.</p>')+(hasModel(chapter,topic)?'<button class="v6-primary" data-model="'+chapter+'/'+topic+'">'+ico('cube')+' Otevřít související 3D model</button>':'')+'</article>'));
+ if(c.id==='stavba')setupStudy(root,topic);
 }
 function renderModels(){
- $('atlasModels').innerHTML='<h1>3D modely</h1><p class="atlas-intro">Knihovna interaktivních anatomických modelů.</p><div class="atlas-grid">'+modelCatalog.map(m=>{const i=chapters.findIndex(c=>c.id===m.chapter);return '<button class="atlas-card" data-model="'+i+'/'+m.topics[0]+'" style="--tile-bg:'+chapters[i].bg+'"><div class="atlas-art">'+art(chapters[i])+'</div><div class="atlas-card-content"><h2>'+m.title+'</h2><p><span>3D atlas · AR beta</span><span class="available">Otevřít →</span></p></div></button>'}).join('')+'</div><p class="v6-muted">Další modely přidáme postupně s výukovými kapitolami.</p>';
+ const root=$('atlasModels');root.innerHTML='<h1>3D modely</h1><p class="atlas-intro">Knihovna interaktivních anatomických modelů.</p><div class="atlas-grid">'+modelCatalog.map(m=>{const i=chapters.findIndex(c=>c.id===m.chapter);return '<button class="atlas-card" data-model="'+i+'/'+m.topics[0]+'" style="--tile-bg:'+chapters[i].bg+'"><div class="atlas-art">'+(m.chapter==='stavba'?studyImage(m.topics[0]===1?'cell':m.topics[0]===2?'tissues':'horse',m.title):art(chapters[i]))+'</div><div class="atlas-card-content"><h2>'+m.title+'</h2><p><span>'+(m.chapter==='stavba'?'Interaktivní 3D atlas':'3D atlas · AR beta')+'</span><span class="available">Otevřít →</span></p></div></button>'}).join('')+'</div><p class="v6-muted">Další modely přidáme postupně s výukovými kapitolami.</p>';
+ study3d().then(m=>{if(page==='models')m.hydrateStudyImages(root);}).catch(console.warn);
 }
 const normalize=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function search(q){
@@ -181,7 +186,7 @@ function routePage(next,i=-1,k=-1,write=true){
  if(!routes[next])next='home';
  if((next==='theory'||next==='model')&&i>=0&&(!chapters[i]||k>=chapters[i].topics.length)){i=-1;k=-1;}
  if(next==='model'&&(i<0||k<0||!hasModel(i,k)))next='models';
- if(focus)toggleFocus();setDrawer('');
+ if(studyModule)studyModule.then(m=>m.unmountStudyModel()).catch(()=>{});if(focus)toggleFocus();setDrawer('');
  page=next;chapter=i;topic=k;remember(next,i,k);
  Object.entries(routes).forEach(([name,id])=>{$(id).hidden=name!==page;});
  if(page==='home')renderHome();
@@ -190,9 +195,10 @@ function routePage(next,i=-1,k=-1,write=true){
  if(page==='quiz')renderQuiz();
  if(page==='profile')renderProfile();
  if(page==='model'){
-  const c=chapters[i];$('chapterCrumb').textContent=c.title;$('topicTitle').textContent=c.topics[k];$('topicSelect').innerHTML=c.topics.map((t,j)=>hasModel(i,j)?'<option value="'+j+'">'+t+'</option>':'').join('');$('topicSelect').value=String(k);viewer.hidden=false;empty.hidden=true;
-  $('modelTheoryLink').dataset.theory=i+'/'+k;
-  if(k===1)setDrawer('directions');
+  const c=chapters[i];$('chapterCrumb').textContent=c.title;$('topicTitle').textContent=c.topics[k];$('topicSelect').innerHTML=c.topics.map((t,j)=>hasModel(i,j)?'<option value="'+j+'">'+t+'</option>':'').join('');$('topicSelect').value=String(k);empty.hidden=true;
+  let studyHost=$('atlasStudyViewer');if(!studyHost){studyHost=document.createElement('div');studyHost.id='atlasStudyViewer';lesson.append(studyHost);}
+  if(c.id==='stavba'){viewer.hidden=true;studyHost.hidden=false;studyHost.innerHTML='<div class="v6-model-links"><button class="v6-link" data-page="models">‹ Všechny 3D modely</button><button class="v6-primary" data-theory="'+i+'/'+k+'">Související teorie →</button></div>'+studyModelPanel(k);setupStudy(studyHost,k,true);}
+  else{studyHost.hidden=true;studyHost.replaceChildren();viewer.hidden=false;$('modelTheoryLink').dataset.theory=i+'/'+k;if(k===1)setDrawer('directions');}
  }
  renderNav();if(write){const hash='#'+page+((page==='theory'||page==='model')&&i>=0?'/'+chapters[i].id+(k>=0?'/'+k:''):'');if(location.hash!==hash)history.pushState(null,'',hash);}
  window.scrollTo(0,0);requestAnimationFrame(()=>window.atlas3d?.resize());
@@ -247,7 +253,7 @@ document.addEventListener('click',e=>{
  else if(b.dataset.year){previewYear=b.dataset.year;if(page==='home')renderHome();else if(page==='theory')renderTheory();renderNav();}
  else if(b.dataset.ch!==undefined)routePage('theory',Number(b.dataset.ch),-1);
  else if(b.dataset.theory){if(b.closest('#atlasAnnie'))setAnnie(false);const [i,k]=b.dataset.theory.split('/').map(Number);routePage('theory',i,k);}
- else if(b.dataset.model){if(b.closest('#atlasAnnie'))setAnnie(false);const [i,k]=b.dataset.model.split('/').map(Number);const highlight=b.dataset.highlight;routePage('model',i,k);if(highlight){const selector=k===0?'[data-plane="'+highlight+'"]':'[data-direction="'+highlight+'"],[data-glossary="'+highlight+'"]';const target=document.querySelector(selector);if(target){if(k===0){document.querySelectorAll('.plane-toggle').forEach(p=>{const wanted=p===target;if((p.getAttribute('aria-pressed')==='true')!==wanted)p.click();});}else if(target.getAttribute('aria-pressed')!=='true')target.click();if(!mode)setDrawer(k===0?'planes':'directions');}}}
+ else if(b.dataset.model){if(b.closest('#atlasAnnie'))setAnnie(false);const [i,k]=b.dataset.model.split('/').map(Number);const highlight=b.dataset.highlight;routePage('model',i,k);if(highlight&&i===0){const selector=k===0?'[data-plane="'+highlight+'"]':'[data-direction="'+highlight+'"],[data-glossary="'+highlight+'"]';const target=document.querySelector(selector);if(target){if(k===0){document.querySelectorAll('.plane-toggle').forEach(p=>{const wanted=p===target;if((p.getAttribute('aria-pressed')==='true')!==wanted)p.click();});}else if(target.getAttribute('aria-pressed')!=='true')target.click();if(!mode)setDrawer(k===0?'planes':'directions');}}}
  else if(b.dataset.drawer)setDrawer(b.dataset.drawer);
  else if(b.dataset.action){const m=window.atlas3d;switch(b.dataset.action){case'zoom-in':m?.zoom(1.2);break;case'zoom-out':m?.zoom(1/1.2);break;case'rotate':m?.rotate(20);break;case'center':m?.center();break;case'focus':toggleFocus();break;case'labels':$('showLabels').click();break;case'snapshot':m?.snapshot();break;case'ar':openAR();break;case'annie-tip':term='mediánní rovina';setAnnie(true);break;}}
 });

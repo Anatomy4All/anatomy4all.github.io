@@ -85,7 +85,7 @@ export const lessons={
   ]
 };
 export const topicYears={}; // Add approved mapping per topic: "chapter-id/topic-index": [1,2].
-export const modelCatalog=[{id:"horse",chapter:"roviny",topics:[0,1],title:"Kůň – anatomické roviny a směry"}];
+export const modelCatalog=[{id:"horse",chapter:"roviny",topics:[0,1],title:"Kůň – anatomické roviny a směry"},{id:"cell",chapter:"stavba",topics:[1],title:"Stavba živočišné buňky"},{id:"tissues",chapter:"stavba",topics:[2],title:"Pět skupin tkání"},{id:"regions",chapter:"stavba",topics:[0],title:"Krajiny těla koně"}];
 
 // Výukový obsah kapitoly Stavba těl hospodářských zvířat (dodané prezentace).
 Object.assign(lessons, {
