@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta http-equiv="Cache-Control" content="no-store" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#19333c" />
+  <meta name="theme-color" content="#f5f8f9" />
   <meta name="description" content="Interaktivní veterinární anatomie koně – otočný 3D model, roviny a anatomické směry." />
   <title>Anatomy4All | Interaktivní výukový atlas</title>
   <link rel="stylesheet" href="./styles.css?v=4.0.0" />
-  <link rel="stylesheet" href="./atlas.css?v=6.0.0" />
+  <link rel="stylesheet" href="./atlas.css?v=7.0.0" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script type="importmap">
   {
@@ -22,18 +22,14 @@
 <body>
   <header class="atlas-header">
     <button id="atlasBrand" class="atlas-logo" aria-label="Anatomy4All – rozcestník">anatomy<span>4all</span></button>
-    <span class="atlas-version">VÝUKOVÝ ATLAS · v6.0</span><button id="atlasHomeLink" aria-label="Můj profil"></button>
+    <nav id="desktopNav" class="desktop-nav" aria-label="Hlavní navigace"></nav><span class="atlas-version">v7.0</span><button id="atlasHomeLink" aria-label="Můj profil"></button>
   </header>
   <div class="atlas-layout">
-    <button id="atlasVeil" class="atlas-veil" aria-label="Zavřít navigaci" hidden></button>
-    <nav id="atlasNav" class="atlas-nav compact" aria-label="Výukové kapitoly"><div id="navList"></div></nav>
-    <div id="mobileChapterSheet" class="mobile-chapter-sheet" hidden><div class="mobile-sheet-heading"><strong>Výukové kapitoly</strong><button id="mobileSheetClose" type="button" aria-label="Zavřít kapitoly">✕</button></div><div id="mobileChapterList"></div></div>
     <main class="atlas-main">
-      <section id="atlasHome"><div class="atlas-kicker">Interaktivní veterinární anatomie</div><h1>Objevuj anatomii zvířat</h1><p class="atlas-intro">Vyber si výukovou kapitolu a prozkoumej stavbu a fungování těla hospodářských zvířat.</p><div id="homeYears"></div><div id="atlasCards" class="atlas-grid"></div></section>
+      <section id="atlasHome"><div class="home-hero"><div class="hero-art hero-left" aria-hidden="true"></div><div class="hero-copy"><h1>Objevuj anatomii zvířat</h1><p>Interaktivní učení anatomie hospodářských zvířat – přehledně, názorně a zábavně.</p></div><div class="hero-art hero-right" aria-hidden="true"></div></div><section class="home-banners" aria-label="Co dnes prozkoumáme"><div id="bannerTrack" class="banner-track"></div><button id="bannerPrev" class="banner-arrow prev" type="button" aria-label="Předchozí banner">‹</button><button id="bannerNext" class="banner-arrow next" type="button" aria-label="Další banner">›</button><div id="bannerDots" class="banner-dots"></div></section><section class="home-recent"><h2>Pokračuj ve studiu</h2><div id="homeRecent"></div></section><section class="home-topics"><h2>Prozkoumej témata</h2><div id="homeYears"></div><div id="atlasCards" class="atlas-grid"></div></section></section>
       <section id="atlasTheory" class="v6-page" hidden></section>
       <section id="atlasModels" class="v6-page" hidden></section>
       <section id="atlasQuiz" class="v6-page" hidden></section>
-      <section id="atlasAnnie" class="v6-page" hidden></section>
       <section id="atlasProfile" class="v6-page" hidden></section>
       <section id="atlasLesson" hidden><div class="atlas-crumb"><button id="crumbHome">Rozcestník</button><span>›</span><span id="chapterCrumb"></span></div><div class="atlas-heading"><h1 id="topicTitle"></h1><select class="atlas-topic-select" id="topicSelect" aria-label="Podkapitola"></select></div>
       <section id="atlasEmpty" class="atlas-empty" hidden><div id="emptyIcon"></div><h2 id="emptyTitle"></h2><p>Tuto výukovou část připravujeme. Obsah a interaktivní modely budou postupně doplněny.</p></section>
@@ -53,7 +49,7 @@
           <div class="viewport-overlay" aria-hidden="true"></div>
           <div id="loading" class="loading-panel" role="status"><span class="spinner"></span><strong>Načítám 3D model koně…</strong><small>Inicializuji interaktivní scénu</small></div>
           <div id="errorPanel" class="error-panel" role="alert" hidden><strong>3D model se nepodařilo načíst.</strong><p>Zkontrolujte připojení k internetu nebo v pokročilém nastavení nahrajte soubor GLB.</p></div>
-          <div class="viewer-caption">VÝUKOVÝ ATLAS <span>·</span> 3D MODEL KONĚ <small>v6.0</small></div>
+          <div class="viewer-caption">VÝUKOVÝ ATLAS <span>·</span> 3D MODEL KONĚ <small>v7.0</small></div>
           <div class="focus-badge" id="focusBadge" hidden>◎ Celý kůň</div>
           <div class="viewer-controls">
             <div class="view-nav" role="group" aria-label="Přednastavené pohledy">
@@ -143,8 +139,10 @@
     </main>
   </div>
   <nav id="mobileNav" class="mobile-nav" aria-label="Hlavní navigace"></nav>
+  <button id="annieBubble" class="annie-bubble" type="button" aria-label="Otevřít Annie" aria-expanded="false" aria-controls="atlasAnnie"><img src="./assets/annie.svg" alt="" width="50" height="50"><span class="annie-chat-dot" aria-hidden="true">···</span></button>
+  <aside id="atlasAnnie" class="annie-popup" aria-label="Annie – vyhledávání v aplikaci" hidden></aside>
   <dialog id="atlasAr" class="atlas-ar-dialog"><button id="arClose" class="ar-close">Zavřít</button><h2>Rozšířená realita · beta</h2><p>Prohlédni si model koně pomocí kamery kompatibilního mobilu. Zatím se přenáší samotný kůň, nikoli výukové roviny a popisky.</p><div id="arModel"></div><p id="arStatus" role="status"></p></dialog>
-  <script type="module" src="./atlas-shell.js?v=6.0.0"></script>
-  <script type="module" src="./app.js?v=6.0.0"></script>
+  <script type="module" src="./atlas-shell.js?v=7.0.0"></script>
+  <script type="module" src="./app.js?v=7.0.0"></script>
 </body>
 </html>
