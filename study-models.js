@@ -138,6 +138,67 @@ async function horse(){
  }
  return g;
 }
+
+ // Local CC BY model, original metadata: Lauri Purhonen, Animal cell - Downloadable.
+ // Convert the discontinued specular-glossiness glTF extension to core PBR
+ // before parsing; keep original diffuse textures, transparency and emissive maps.
+async function compatibleCellBuffer(){
+ const response=await fetch('./models/cell.glb');if(!response.ok)throw Error('cell.glb: '+response.status);
+ const buffer=await response.arrayBuffer(),dv=new DataView(buffer);
+ if(dv.getUint32(0,true)!==0x46546c67||dv.getUint32(4,true)!==2)throw Error('Neplatný GLB');
+ const oldLength=dv.getUint32(12,true),json=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,oldLength)));
+ const legacy='KHR_materials_pbrSpecularGlossiness';
+ for(const mat of json.materials||[]){
+  const p=mat.extensions?.[legacy];if(!p)continue;
+  mat.pbrMetallicRoughness={baseColorFactor:p.diffuseFactor||[1,1,1,1],metallicFactor:0,roughnessFactor:Math.max(.35,1-(p.glossinessFactor??1)*.6)};
+  if(p.diffuseTexture)mat.pbrMetallicRoughness.baseColorTexture=p.diffuseTexture;
+  delete mat.extensions[legacy];if(!Object.keys(mat.extensions).length)delete mat.extensions;
+ }
+ for(const key of ['extensionsUsed','extensionsRequired'])if(json[key]){json[key]=json[key].filter(x=>x!==legacy);if(!json[key].length)delete json[key];}
+ const encoded=new TextEncoder().encode(JSON.stringify(json)),length=(encoded.length+3)&~3;
+ const tail=new Uint8Array(buffer,20+oldLength),out=new Uint8Array(20+length+tail.length),head=new DataView(out.buffer);
+ head.setUint32(0,0x46546c67,true);head.setUint32(4,2,true);head.setUint32(8,out.length,true);head.setUint32(12,length,true);head.setUint32(16,0x4e4f534a,true);
+ out.fill(32,20,20+length);out.set(encoded,20);out.set(tail,20+length);return out.buffer;
+}
+const importedCellParts=[
+ ['membrane','Cytoplazmatická membrána','Ohraničuje buňku a reguluje průchod látek.', ['Sphere.001_0'],[-2.85,.3,.02]],
+ ['cytoplasm','Cytoplazma','Prostředí, v němž se nacházejí organely.', ['Sphere_0'],[2.05,.05,-.65]],
+ ['nucleus','Jádro','Obsahuje genetickou informaci. Jaderný obal odděluje jádro od cytoplazmy.', ['Icosphere_0','Roundcube_0','Icosphere.002_0'],[-.55,1.35,.86]],
+ ['nucleolus','Jadérko','Podílí se na tvorbě ribozomů.', ['Roundcube.001_0'],[-.38,.55,.56]],
+ ['mitochondria','Mitochondrie','Buněčné dýchání a tvorba ATP.', ['Sphere.002_0','Sphere.005_0'],[-.38,-3.24,.24]],
+ ['er','Endoplazmatické retikulum','Membránová síť, syntéza a transport látek.', ['BezierCurve_0'],[-1.78,.65,.14]],
+ ['golgi','Golgiho aparát','Upravuje, třídí a balí látky.', ['BezierCurve.002_0'],[1.46,-1.88,.18]],
+ ['centrioles','Centrioly','Podílejí se na organizaci mikrotubulů; některé další drobné struktury jsou ve stejném objektu.', ['Roundcube.000_0'],[-1.12,-2.36,.12]]
+];
+let importedCellPromise;
+async function importedCell(id='cell'){
+ if(!importedCellPromise)importedCellPromise=compatibleCellBuffer().then(buffer=>new GLTFLoader().parseAsync(buffer,new URL('./models/',location.href).href)).then(x=>x.scene).catch(e=>{importedCellPromise=null;throw e;});
+ const original=await importedCellPromise,g=group(),axis=group(),body=original.clone(true);g.add(axis);axis.add(body);
+ // The Sketchfab root rotates the open cut plane towards +Y. Undo that
+ // rotation so its natural front is +Z, aligned with the study viewer.
+ axis.rotation.x=Math.PI/2;axis.updateWorldMatrix(true,true);
+ const bounds=new T.Box3().setFromObject(axis),size=bounds.getSize(V()),center=bounds.getCenter(V()),factor=4.2/Math.max(size.x,size.y,size.z);
+ axis.scale.setScalar(factor);axis.position.copy(center.multiplyScalar(-factor));axis.updateWorldMatrix(true,true);
+ const byName=new Map();
+ body.traverse(n=>{if(n.isMesh){byName.set(n.name,n);n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();n.userData.cellShared=true;}});
+ g.userData.importedCell=true;g.userData.labels=[];
+ for(const [part,name,desc,names,anchor] of importedCellParts){
+  const nodes=names.map(n=>byName.get(n)||byName.get(n.replace(/\./g,''))).filter(Boolean);
+  if(!nodes.length)continue;
+  nodes.forEach(n=>{n.userData.part=part;});
+  // anchor coordinates are from the verified original mesh projection.
+  const point=V(...anchor).multiplyScalar(factor).add(axis.position);
+  g.userData.labels.push({id:part,name,desc,nodes,point});
+ }
+ if(id!=='cell'){
+  const selected=g.userData.labels.find(x=>x.id===id);
+  if(selected){const keep=new Set(selected.nodes);if(id==='nucleus')g.userData.labels.find(x=>x.id==='nucleolus')?.nodes.forEach(n=>keep.add(n));
+   body.traverse(n=>{if(n.isMesh&&!keep.has(n)){for(const m of (Array.isArray(n.material)?n.material:[n.material])){m.transparent=true;m.opacity=Math.min(m.opacity,.16);m.depthWrite=false;}}});
+  }
+ }
+ return g;
+}
+
 function isolateCell(id){
  const full=cell();if(id==='cell')return full;
  const part=full.userData.labels.find(x=>x.id===id);if(!part||['membrane','cytoplasm'].includes(id)){full.traverse(n=>{if(n.isMesh&&n.userData.part!==id){n.material=n.material.clone();n.material.transparent=true;n.material.opacity=.13;n.material.depthWrite=false;}});return full;}
@@ -155,36 +216,36 @@ const entries={
 const types=['epithelium','connective','blood','muscle','nerve'];
 const typeNames=['Epitelová','Budovací (pojivová)','Trofická','Svalová','Nervová'];
 function tissueAtlas(){const g=group();types.forEach((type,i)=>{const a=tissue(type);a.scale.setScalar(.60);a.position.set((i%3-1)*2.65,i<3?.8:-1.15,0);g.add(a);mark(g,type,typeNames[i],a.userData.labels?.[0]?.desc||'',a,V(a.position.x,a.position.y+.45,.6));});return g}
-async function build(type){if(['horse','head','neck','trunk','fore','hind','tail'].includes(type)){const g=await horse();if(type!=='horse'){g.traverse(n=>{if(n.isMesh&&n.userData.part===type){const mats=Array.isArray(n.material)?n.material:[n.material];mats.forEach(m=>{m.color?.setHex(0x429a91);});}});}return g;}if(['cell','membrane','cytoplasm','nucleus','nucleolus','ribosomes','mitochondria','er','golgi','lysosome','cytoskeleton'].includes(type))return isolateCell(type);if(type==='heart'||type==='vessel')return heart(type==='vessel');if(type==='tissues')return tissueAtlas();return tissue(type);}
+async function build(type){if(['horse','head','neck','trunk','fore','hind','tail'].includes(type)){const g=await horse();if(type!=='horse'){g.traverse(n=>{if(n.isMesh&&n.userData.part===type){const mats=Array.isArray(n.material)?n.material:[n.material];mats.forEach(m=>{m.color?.setHex(0x429a91);});}});}return g;}if(['cell','membrane','cytoplasm','nucleus','nucleolus','ribosomes','mitochondria','er','golgi','lysosome','cytoskeleton'].includes(type))return ['ribosomes','lysosome','cytoskeleton'].includes(type)?isolateCell(type):importedCell(type);if(type==='heart'||type==='vessel')return heart(type==='vessel');if(type==='tissues')return tissueAtlas();return tissue(type);}
 function scene(){const s=new T.Scene();s.background=new T.Color(0xf5f8f7);s.add(new T.HemisphereLight(0xfffaf5,0x839da9,2.1));const l=new T.DirectionalLight(0xfff5e8,2.8);l.position.set(4,6,5);s.add(l);const back=new T.DirectionalLight(0xdce9ff,1.5);back.position.set(-5,3,-4);s.add(back);return s}
 function cameraFor(g,aspect,dir=V(3,2,6)){
  const b=new T.Box3().setFromObject(g),size=b.getSize(V()),center=b.getCenter(V()),span=Math.max(size.y,size.x/aspect,size.z/aspect)*1.45;
  const c=new T.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.01,100);c.position.copy(center).add(dir.normalize().multiplyScalar(15));c.lookAt(center);c.updateProjectionMatrix();return {c,center,span};
 }
 function renderer(){const r=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});r.outputColorSpace=T.SRGBColorSpace;r.setPixelRatio(1);return r}
-function disposeObject(g){g.traverse(n=>{if(n.isMesh){if(!n.userData.horseShared)n.geometry?.dispose();(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m?.dispose());}})}
+function disposeObject(g){g.traverse(n=>{if(n.isMesh){if(!n.userData.horseShared&&!n.userData.cellShared)n.geometry?.dispose();(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m?.dispose());}})}
 const imageCache=new Map();let thumbRenderer=null;
 async function thumbnail(type){if(imageCache.has(type))return imageCache.get(type);
- const p=(async()=>{const g=await build(type),s=scene();s.add(g);const isHorse=['horse','head','neck','trunk','fore','hind','tail'].includes(type);if(!thumbRenderer)thumbRenderer=renderer();thumbRenderer.setSize(520,300,false);const {c}=cameraFor(g,520/300,isHorse?V(-.4,.28,6):V(2,1.7,6));thumbRenderer.render(s,c);const url=thumbRenderer.domElement.toDataURL('image/webp',.88);s.remove(g);if(!isHorse)disposeObject(g);return url;})();imageCache.set(type,p);try{return await p}catch(e){imageCache.delete(type);throw e}}
+ const p=(async()=>{const g=await build(type),s=scene();s.add(g);const isHorse=['horse','head','neck','trunk','fore','hind','tail'].includes(type);if(!thumbRenderer)thumbRenderer=renderer();thumbRenderer.setSize(520,300,false);const {c}=cameraFor(g,520/300,isHorse?V(-.4,.28,6):g.userData.importedCell?V(.15,.10,6):V(2,1.7,6));thumbRenderer.render(s,c);const url=thumbRenderer.domElement.toDataURL('image/webp',.88);s.remove(g);if(!isHorse)disposeObject(g);return url;})();imageCache.set(type,p);try{return await p}catch(e){imageCache.delete(type);throw e}}
 export async function hydrateStudyImages(root){for(const img of root.querySelectorAll('img[data-study-image]')){if(!img.isConnected)break;const raw=img.dataset.studyImage,type=entries[raw]||raw;try{const url=await thumbnail(type);if(img.isConnected){img.src=url;img.classList.add('rendered');}}catch(e){if(img.isConnected){img.removeAttribute('src');img.alt='Ilustraci se nepodařilo načíst';}console.warn('Study image',type,e);}await new Promise(r=>requestAnimationFrame(r));}}
 let current=null,serial=0;
 export function unmountStudyModel(){serial++;if(current){current();current=null}}
 export async function mountStudyModel(host,k){
  unmountStudyModel();const generation=serial;
  const title=k===1?'Stavba živočišné buňky':k===2?'Pět skupin tkání':'Krajiny těla koně';
- host.innerHTML='<header class="study3d-head"><div><small>INTERAKTIVNÍ 3D ATLAS</small><h3>'+title+'</h3></div><span>Výukový model</span></header><div class="study3d-tools"><button type="button" data-local="reset">Vystředit</button><button type="button" data-local="rotate" aria-pressed="false">Otáčet</button><button type="button" data-local="labels" aria-pressed="true">Popisky</button><button type="button" data-local="plus">+</button><button type="button" data-local="minus">−</button></div><div class="study3d-layout"><div class="study3d-stage" aria-label="Interaktivní model. Tažením otáčej, kolečkem nebo dvěma prsty přibližuj."><div class="study3d-loading">Načítám prostorový model…</div><div class="study3d-labels"></div></div><aside class="study3d-side"><strong>Prozkoumej jednotlivé části</strong><div class="study3d-parts"></div><p class="study3d-detail">Vyber popisek nebo část modelu.</p></aside></div><p class="study3d-note">'+(k===0?'Model koně znázorňuje hlavní krajiny; hranice krajin jsou orientační. Podkladové názvosloví skotu je v textu.':k===2?'Prostorové vzorky znázorňují charakteristickou stavbu, nikoliv skutečné měřítko.':'Zjednodušený prostorový řez; velikost a poloha organel jsou orientační.')+'</p>';
+ host.innerHTML='<header class="study3d-head"><div><small>INTERAKTIVNÍ 3D ATLAS</small><h3>'+title+'</h3></div><span>Výukový model</span></header><div class="study3d-tools"><button type="button" data-local="reset">Vystředit</button><button type="button" data-local="rotate" aria-pressed="false">Otáčet</button><button type="button" data-local="labels" aria-pressed="true">Popisky</button><button type="button" data-local="plus">+</button><button type="button" data-local="minus">−</button></div><div class="study3d-layout"><div class="study3d-stage" aria-label="Interaktivní model. Tažením otáčej, kolečkem nebo dvěma prsty přibližuj."><div class="study3d-loading">Načítám prostorový model…</div><div class="study3d-labels"></div></div><aside class="study3d-side"><strong>Prozkoumej jednotlivé části</strong><div class="study3d-parts"></div><p class="study3d-detail">Vyber popisek nebo část modelu.</p></aside></div><p class="study3d-note">'+(k===0?'Model koně znázorňuje hlavní krajiny; hranice krajin jsou orientační. Podkladové názvosloví skotu je v textu.':k===2?'Prostorové vzorky znázorňují charakteristickou stavbu, nikoliv skutečné měřítko.':'Výukový řez buňkou. Ribozomy, lysozomy a cytoskelet nelze v tomto GLB bezpečně označit samostatně; vysvětlení zůstává v teorii.')+'</p>'+(k===1?'<p class="study3d-note">Model: <a href="https://sketchfab.com/3d-models/animal-cell-downloadable-ddc40bb0900544959f02d3ff83c32615" target="_blank" rel="noopener">Animal cell – Downloadable</a> – Lauri Purhonen, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Upraveno pro Anatomy4All: materiály, orientace a české popisky.</p>':'');
  const stage=host.querySelector('.study3d-stage'),overlay=host.querySelector('.study3d-labels'),parts=host.querySelector('.study3d-parts'),detail=host.querySelector('.study3d-detail');
  let g;try{g=await build(k===1?'cell':k===2?'tissues':'horse');}catch(e){if(host.isConnected)stage.querySelector('.study3d-loading').textContent='3D model se nepodařilo načíst.';return;}if(generation!==serial||!host.isConnected)return;
  let r;try{r=renderer();}catch(e){stage.querySelector('.study3d-loading').textContent='3D model vyžaduje WebGL.';return;}
  r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.domElement.className='study3d-canvas';stage.prepend(r.domElement);stage.querySelector('.study3d-loading').remove();
- const s=scene();s.add(g);const aspect=()=>Math.max(.5,stage.clientWidth/Math.max(1,stage.clientHeight));const initialDir=k===0?V(-.25,.18,6):V(2,1.5,6);let fit=cameraFor(g,aspect(),initialDir.clone()),cam=fit.c;
+ const s=scene();s.add(g);const aspect=()=>Math.max(.5,stage.clientWidth/Math.max(1,stage.clientHeight));const initialDir=k===0?V(-.25,.18,6):k===1?V(0,.08,6):V(2,1.5,6);let fit=cameraFor(g,aspect(),initialDir.clone()),cam=fit.c;
  const controls=new OrbitControls(cam,r.domElement);controls.target.copy(fit.center);controls.enablePan=false;controls.enableDamping=true;controls.autoRotateSpeed=.7;controls.minZoom=.65;controls.maxZoom=3.5;controls.update();
  let selected=null,show=true,frame=0,stopped=false,labels=[],allLabels=[],horseGroup=null,originalMaterials=new Map();
  function clearHighlight(){for(const [n,m] of originalMaterials){const now=Array.isArray(n.material)?n.material:[n.material];now.forEach(x=>x.dispose());n.material=m;}originalMaterials.clear();}
  function pick(id,focus=false){const item=allLabels.find(x=>x.id===id);if(!item)return;clearHighlight();selected=id;if(k===0&&!item.parent){horseGroup=id;setLabels();}detail.textContent=item.name+' — '+item.desc;parts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===id)));overlay.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.part===id));
  const nodes=item.nodes||[];if(item.object)item.object.traverse(n=>{if(n.isMesh&&(n.userData.part===id||k===2))nodes.push(n)});
  for(const n of new Set(nodes)){originalMaterials.set(n,n.material);n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();for(const m of (Array.isArray(n.material)?n.material:[n.material])){m.emissive?.setHex(0x1d665b);m.emissiveIntensity=.33;}}
- if(focus&&((k===2&&item.object)||(k===0&&item.nodes?.length))){const b=new T.Box3();if(item.nodes)item.nodes.forEach(n=>b.expandByObject(n));else b.setFromObject(item.object);controls.target.copy(b.getCenter(V()));cam.position.copy(controls.target).add(initialDir.clone().normalize().multiplyScalar(15));cam.zoom=item.parent?2.45:1.55;cam.updateProjectionMatrix();controls.update();}
+ if(focus&&((k===2&&item.object)||(k===0&&item.nodes?.length)||(k===1&&item.nodes?.length&&item.id!=='membrane'&&item.id!=='cytoplasm'))){const b=new T.Box3();if(item.nodes)item.nodes.forEach(n=>b.expandByObject(n));else b.setFromObject(item.object);controls.target.copy(b.getCenter(V()));cam.position.copy(controls.target).add(initialDir.clone().normalize().multiplyScalar(15));cam.zoom=k===1?1.65:item.parent?2.45:1.55;cam.updateProjectionMatrix();controls.update();}
  }
  function setLabels(){allLabels=g.userData.labels||[];labels=allLabels.filter(x=>!x.parent||x.parent===horseGroup);parts.replaceChildren();overlay.replaceChildren();if(k===0&&horseGroup){const back=document.createElement('button');back.type='button';back.textContent='‹ Všechny krajiny';back.addEventListener('click',reset);parts.append(back);}for(const a of labels){const b=document.createElement('button');b.type='button';b.dataset.part=a.id;b.textContent=a.name;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>pick(a.id,true));parts.append(b);const l=document.createElement('button');l.type='button';l.className='study3d-label';l.dataset.part=a.id;l.textContent=a.name;l.addEventListener('click',()=>pick(a.id,true));overlay.append(l);}}
  setLabels();

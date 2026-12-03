@@ -1,6 +1,6 @@
 import {lessons,topicYears,modelCatalog,studyMeta,studyQuizzes} from "./atlas-content.js?v=7.4.0";
 let studyModule=null;
-const study3d=()=>studyModule||(studyModule=import('./study-models.js?v=7.4.1'));
+const study3d=()=>studyModule||(studyModule=import('./study-models.js?v=7.5.0'));
 const studyImage=(type,alt)=>'<img class="study-render" data-study-image="'+type+'" alt="'+escape(alt)+'" decoding="async" width="520" height="300">';
 function setupStudy(root,k,modelOnly=false){
  study3d().then(m=>{if(!root.isConnected||root.hidden||(!modelOnly&&page!=='theory')||(modelOnly&&page!=='model'))return;const host=root.querySelector('[data-study-model]');if(host&&Number(host.dataset.studyModel)===k)m.mountStudyModel(host,k).catch(e=>{if(host.isConnected)host.textContent='Prostorový model se nepodařilo zobrazit.';console.warn(e);});m.hydrateStudyImages(root);}).catch(e=>{const host=root.querySelector('[data-study-model]');if(host)host.textContent='Prostorový atlas se nepodařilo načíst. Zkontroluj připojení.';console.warn(e);});
