@@ -1,5 +1,5 @@
 # Anatomy4All – společný základ projektu
-Verze 7.0 · 2. 12. 2026
+Verze 7.1 · 2. 12. 2026
 
 ## Pravidla dalšího rozvoje
 - Jeden repozitář: Anatomy4All/anatomy4all.github.io, hlavní větev main.
@@ -42,3 +42,6 @@ Pět hlavních položek Domů / Teorie / 3D modely / Kvízy / Annie. Profil v hl
 
 ## Verze 7.0 – schválený redesign
 Bez levého panelu. Desktop: horní navigace Domů / Teorie / 3D modely / Kvízy, profil vpravo. Mobil: tyto čtyři položky ve spodní liště. Annie je samostatná plovoucí bublina a vyhledávací panel na všech stránkách, nikoli navigační sekce. Při prokliku na výsledek se panel zavře. Bez AI API, generování a personalizace. Domů: ilustrovaná hlavička, čtyři bannery (kvízy, zajímavé téma, obecný tip od Annie, 3D atlas), skutečně otevřené lekce a modely v localStorage, kompaktní dlaždice témat. Na mobilu posuvný banner. Nezobrazovat smyšlený pokrok; rozpracované kvízy doplnit po implementaci testů. Ročníkový filtr zatím pro hosty; po autentizaci skrýt a použít ročník z profilu (bez ročníku vše). Autentizace stále není zapojena. Grafika je lehká vlastní SVG, ne obrázky vyříznuté z mockupu. Záloha backup/v6-before-home-redesign.
+
+## Verze 7.1
+Jeden banner přes celou šířku na desktopu i mobilu. Desktop automaticky střídá bannery po 6 sekundách s plynulým posunem; pauza při najetí, klávesovém fokusu, skrytí stránky a režimu omezení pohybu, ruční pauza a šipky. Mobil zůstává ručně posuvný. Úvodní blok nižší, sekce Rozečteno. Ostatní části zachovány.
