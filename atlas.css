@@ -225,3 +225,17 @@ html,body{background:var(--atlas-bg);color:var(--atlas-ink);height:auto;min-heig
 .study3d-note{font-size:11px;color:#657b82;margin:10px 0 0}
 #atlasStudyViewer .study3d-stage{height:clamp(380px,52vw,650px)}
 @media(max-width:600px){.study-visual .study-render{height:190px}.study-route-card .study-render{grid-column:1;grid-row:1/5}.study-flow-node .study-render{width:80px}.study3d{padding:10px}.study3d-layout{grid-template-columns:1fr}.study3d-stage,#atlasStudyViewer .study3d-stage{height:360px}.study3d-side{padding:3px 0}.study3d-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.study3d-head h3{font-size:17px}.study3d-head>span{font-size:9px}.study3d-label{font-size:9px;max-width:110px}}
+
+/* 7.6.3 – static learning illustration and separate lesson/model actions */
+.study-map-illustration{display:block;width:100%;max-width:820px;height:auto;aspect-ratio:2.35;object-fit:cover;object-position:center 40%;margin:12px auto 16px;border:0;border-radius:0;background:#fff;cursor:default}
+.study-route-card{cursor:default;min-width:0;align-items:stretch}
+.study-route-content{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.study-route-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.study-route-status{color:#24796b;font-size:10px;font-weight:650}
+.study-route-content>strong{font-size:17px}
+.study-route-content>p{font-size:12px;color:#536871;line-height:1.4;margin:0 0 4px}
+.study-route-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.study-route-actions button{font-size:12px;padding:8px 9px;min-height:36px;flex:1 1 auto;white-space:normal;cursor:pointer}
+.study-route-actions .atlas-icon{width:16px;height:16px;flex:0 0 16px}
+.study-route-actions button:focus-visible{outline:2px solid #236e62;outline-offset:2px}
+@media(max-width:600px){.study-route-card{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:10px}.study-route-card .study-render{grid-column:1;grid-row:1;width:100%;height:auto}.study-route-card .study-route-content{grid-column:2;grid-row:1}.study-route-actions button{min-height:44px}.study-map-illustration{margin:8px auto 12px}}
