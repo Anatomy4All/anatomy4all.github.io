@@ -46,3 +46,7 @@ Jeden banner přes celou šířku na desktopu i mobilu. Desktop automaticky stř
 
 ## Verze 7.6.8 – sloučení orgánových soustav
 Kapitoly organy-1, organy-2 a organy-3 nahrazuje jediná kapitola `organy`. Stabilní indexy 0–8: pohybová, trávicí, oběhová, dýchací, vylučovací, kožní, endokrinní, nervová, smyslové orgány. Budoucí obsah, ročníky, modely a kvízy registrovat pod `organy/0` až `organy/8`. Staré odkazy a lokální historie se převádějí na nové ID. Aktivní navigační modul je `atlas-shell-v7.6.3.js`, načítaný z index.html. Existující lekce a 3D modely beze změny.
+
+
+## Verze 7.7.0 – Orgánové soustavy, první část
+Pod `chapters/organy/content.js` je pět lekcí (105 karet a 50 kontrolních otázek) z dodaných PDF. Zbývající témata bez obsahu. Aktivní shell `atlas-shell-v7.7.0.js` používá stejný vzor sbalovacích skupin, přímých odkazů a kvízů jako Stavba; Annie indexuje přidaný obsah. Existující modely se nemění. 3D modely orgánů nejsou zatím registrovány. Použity pouze již registrované ilustrační obrázky s uvedenými zdroji, ostatní karty jsou zatím textové. 
