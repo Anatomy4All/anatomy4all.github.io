@@ -15,9 +15,7 @@ function studyModelPanel(k){return '<section class="study3d" id="study-model" da
 const chapters=[
  {id:'roviny',title:'Anatomické roviny a směry',topics:['Anatomické roviny','Anatomické směry'],color:'#328c81',bg:'#dceee9',icon:'axis',live:true},
  {id:'stavba',title:'Stavba těl hospodářských zvířat',topics:['Krajiny těla','Buňka','Tkáně'],color:'#8871ad',bg:'#eee9f6',icon:'cell'},
- {id:'organy-1',title:'Orgánové soustavy I',topics:['Pohybová soustava','Trávicí soustava','Oběhová soustava'],color:'#b58353',bg:'#f4e9dc',icon:'bone'},
- {id:'organy-2',title:'Orgánové soustavy II',topics:['Dýchací soustava','Vylučovací soustava','Kožní soustava'],color:'#478ab1',bg:'#e0eef5',icon:'lungs'},
- {id:'organy-3',title:'Orgánové soustavy III',topics:['Endokrinní soustava','Nervová soustava','Smyslové orgány'],color:'#8871ad',bg:'#ece8f5',icon:'brain'},
+ {id:'organy',title:'Orgánové soustavy',topics:['Pohybová soustava','Trávicí soustava','Oběhová soustava','Dýchací soustava','Vylučovací soustava','Kožní soustava','Endokrinní soustava','Nervová soustava','Smyslové orgány'],color:'#b58353',bg:'#f4e9dc',icon:'heart'},
  {id:'reprodukce',title:'Reprodukce',topics:['Pohlavní ústrojí','Dospělost','Říje a páření','Oplození','Zárodek a plod','Březost a porod','Mléčná žláza'],color:'#b97491',bg:'#f5e5ed',icon:'dna'},
  {id:'zootechnika',title:'Zootechnika',topics:['Původ hospodářských zvířat','Domestikace','Základní chovatelské pojmy','Plemena','Užitkové vlastnosti'],color:'#7d9858',bg:'#e8efdf',icon:'farm'},
  {id:'zdravi',title:'Zdraví a nemoc',topics:['Charakteristika','Rozdělení nemocí','Hygiena a prevence'],color:'#c26969',bg:'#f8e6e5',icon:'heart'},
@@ -48,8 +46,14 @@ const topicAllowed=(i,k)=>previewYear==='all'||!topicYears[key(i,k)]?.length||to
 const studyOrder=[1,2,0];
 const shownTopics=(i)=>(chapters[i].id==='stavba'?studyOrder.map(k=>({t:chapters[i].topics[k],k})):chapters[i].topics.map((t,k)=>({t,k}))).filter(({k})=>topicAllowed(i,k));
 // Local continuation history: real opened items only, never simulated progress.
+// Compatibility with the former three organ chapters.
+const legacyOrganOffsets={'organy-1':0,'organy-2':3,'organy-3':6};
+function canonicalTopic(id,k){
+ if(Object.prototype.hasOwnProperty.call(legacyOrganOffsets,id))return {id:'organy',topic:k<0?-1:legacyOrganOffsets[id]+Math.min(2,Math.max(0,k))};
+ return {id,topic:k};
+}
 const recentKey='anatomy4all.recent.v1';
-function getRecent(){try{const a=JSON.parse(localStorage.getItem(recentKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&['theory','model'].includes(x.page)&&chapters.some(c=>c.id===x.id&&Number.isInteger(x.topic)&&x.topic>=0&&x.topic<c.topics.length)).slice(0,12):[];}catch{return [];}}
+function getRecent(){try{const a=JSON.parse(localStorage.getItem(recentKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&Number.isInteger(x.topic)&&x.topic>=0).map(x=>({...x,...canonicalTopic(x.id,x.topic)})).filter(x=>x&&['theory','model'].includes(x.page)&&chapters.some(c=>c.id===x.id&&Number.isInteger(x.topic)&&x.topic>=0&&x.topic<c.topics.length)).slice(0,12):[];}catch{return [];}}
 function remember(next,i,k){if(!['theory','model'].includes(next)||i<0||k<0)return;if(next==='theory'&&!data(i,k).length)return;if(next==='model'&&!hasModel(i,k))return;const item={page:next,id:chapters[i].id,topic:k};try{localStorage.setItem(recentKey,JSON.stringify([item,...getRecent().filter(x=>!(x.page===next&&x.id===item.id&&x.topic===k))].slice(0,12)));}catch{}}
 function renderNav(){
  const tabs=[['home','Domů',ico('home')],['theory','Teorie',book],['models','3D modely',ico('cube')],['quiz','Kvízy',check]];
@@ -243,8 +247,16 @@ function routePage(next,i=-1,k=-1,write=true){
 function fromHash(){
  const [p,id,k]=location.hash.slice(1).split('/');
  if(p==='annie'){routePage('home',-1,-1,false);setAnnie(true);return;}
- if(routes[p]){const i=chapters.findIndex(c=>c.id===id);routePage(p,i,k===undefined?-1:Number(k)||0,false);}
- else{const i=chapters.findIndex(c=>c.id===p);if(i>=0){const t=Math.min(chapters[i].topics.length-1,Math.max(0,Number(id)||0));routePage(hasModel(i,t)?'model':'theory',i,t,false);}else routePage('home',-1,-1,false);}
+ if(routes[p]){
+  const mapped=canonicalTopic(id,k===undefined?-1:Number(k)||0);
+  const i=chapters.findIndex(c=>c.id===mapped.id);
+  routePage(p,i,mapped.topic,false);
+ }else{
+  const mapped=canonicalTopic(p,Number(id)||0);
+  const i=chapters.findIndex(c=>c.id===mapped.id);
+  if(i>=0){const t=Math.min(chapters[i].topics.length-1,Math.max(0,mapped.topic));routePage(hasModel(i,t)?'model':'theory',i,t,false);}
+  else routePage('home',-1,-1,false);
+ }
 }
 function setDrawer(value){mode=value===mode?'':value;drawer.hidden=!mode;drawer.dataset.mode=mode;const titles={planes:'Anatomické roviny',directions:'Anatomické směry',views:'Pohledy',opacity:'Průhlednost',settings:'Nastavení modelu'};$('drawerTitle').textContent=titles[mode]||'';$('drawerViews').hidden=mode!=='views';$('drawerOpacity').hidden=mode!=='opacity';document.querySelectorAll('[data-drawer]').forEach(b=>{b.classList.toggle('active',b.dataset.drawer===mode);b.setAttribute('aria-pressed',String(b.dataset.drawer===mode));});}
 function toggleFocus(){focus=!focus;if(focus){setDrawer('');}viewport.classList.toggle('atlas-focus',focus);document.body.classList.toggle('atlas-focus-mode',focus);requestAnimationFrame(()=>window.atlas3d?.resize());}
