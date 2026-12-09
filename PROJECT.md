@@ -1,5 +1,5 @@
 # Anatomy4All – společný základ projektu
-Verze 7.1 · 2. 12. 2026
+Verze 7.6.8 · 9. 12. 2026
 
 ## Pravidla dalšího rozvoje
 - Jeden repozitář: Anatomy4All/anatomy4all.github.io, hlavní větev main.
@@ -21,9 +21,7 @@ Verze 7.1 · 2. 12. 2026
 |---|---|---|
 | roviny | Anatomické roviny a směry | Stávající 3D výuka; ověřit načtení modelu |
 | stavba | Stavba těl hospodářských zvířat | Připravujeme |
-| organy-1 | Orgánové soustavy I | Připravujeme |
-| organy-2 | Orgánové soustavy II | Připravujeme |
-| organy-3 | Orgánové soustavy III | Připravujeme |
+| organy | Orgánové soustavy (9 témat) | Připravujeme |
 | reprodukce | Reprodukce | Připravujeme |
 | zootechnika | Zootechnika | Připravujeme |
 | zdravi | Zdraví a nemoc | Připravujeme |
@@ -45,3 +43,6 @@ Bez levého panelu. Desktop: horní navigace Domů / Teorie / 3D modely / Kvízy
 
 ## Verze 7.1
 Jeden banner přes celou šířku na desktopu i mobilu. Desktop automaticky střídá bannery po 6 sekundách s plynulým posunem; pauza při najetí, klávesovém fokusu, skrytí stránky a režimu omezení pohybu, ruční pauza a šipky. Mobil zůstává ručně posuvný. Úvodní blok nižší, sekce Rozečteno. Ostatní části zachovány.
+
+## Verze 7.6.8 – sloučení orgánových soustav
+Kapitoly organy-1, organy-2 a organy-3 nahrazuje jediná kapitola `organy`. Stabilní indexy 0–8: pohybová, trávicí, oběhová, dýchací, vylučovací, kožní, endokrinní, nervová, smyslové orgány. Budoucí obsah, ročníky, modely a kvízy registrovat pod `organy/0` až `organy/8`. Staré odkazy a lokální historie se převádějí na nové ID. Aktivní navigační modul je `atlas-shell-v7.6.3.js`, načítaný z index.html. Existující lekce a 3D modely beze změny.
