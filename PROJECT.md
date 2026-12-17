@@ -50,3 +50,7 @@ Kapitoly organy-1, organy-2 a organy-3 nahrazuje jediná kapitola `organy`. Stab
 
 ## Verze 7.7.0 – Orgánové soustavy, první část
 Pod `chapters/organy/content.js` je pět lekcí (105 karet a 50 kontrolních otázek) z dodaných PDF. Zbývající témata bez obsahu. Aktivní shell `atlas-shell-v7.7.0.js` používá stejný vzor sbalovacích skupin, přímých odkazů a kvízů jako Stavba; Annie indexuje přidaný obsah. Existující modely se nemění. 3D modely orgánů nejsou zatím registrovány. Použity pouze již registrované ilustrační obrázky s uvedenými zdroji, ostatní karty jsou zatím textové. 
+
+
+## Verze 7.7.1 – Orgánové soustavy, druhá část
+Doplněny čtyři lekce z dodaných Keynote prezentací do `chapters/organy/content-part2.js`: kožní, endokrinní, nervová soustava a smyslové orgány. Celkem devět lekcí, 184 karet a 97 kontrolních otázek. Aktivní shell `atlas-shell-v7.7.1.js` registruje oba moduly, používá původní rozhraní lekcí, kvízy i vyhledávání Annie. Doplněny návaznosti mezi tématy; 3D modely a dřívější lekce beze změny. Nové ilustrace zatím nevytvářeny; použity existující obecné ilustrace tam, kde odpovídají výkladu. 
